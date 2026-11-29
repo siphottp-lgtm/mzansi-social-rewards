@@ -25,8 +25,8 @@ interface PersonalDetailsForm {
 const STORAGE_KEY = "mzansi_profile_details_v1";
 
 const DEFAULT_FORM: PersonalDetailsForm = {
-  fullName: "Member",
-  handle: "@member",
+  fullName: "ndtki9rm",
+  handle: "@ndtki9rm",
   bio: "",
   email: "",
   phone: "",
