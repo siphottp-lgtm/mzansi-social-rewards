@@ -126,9 +126,9 @@ export default function FriendsPage() {
   const loadData = useCallback(async () => {
     try {
       const [friendsRes, incomingRes, outgoingRes, directoryRes] = await Promise.all([
-        friendsApi.list().catch(() => []),
-        friendsApi.incoming().catch(() => []),
-        friendsApi.outgoing().catch(() => []),
+        ((friendsApi as any).list ? (friendsApi as any).list() : friendsApi.overview().then((r: any) => r?.friends || r?.list || [])).catch(() => []),
+        ((friendsApi as any).incoming ? (friendsApi as any).incoming() : friendsApi.overview().then((r: any) => r?.incoming || [])).catch(() => []),
+        ((friendsApi as any).outgoing ? (friendsApi as any).outgoing() : friendsApi.overview().then((r: any) => r?.outgoing || [])).catch(() => []),
         users.directory().catch(() => []),
       ]);
 

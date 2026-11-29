@@ -291,7 +291,7 @@ export default function DashboardPage() {
 
   const handleToggleLike = async (postId: string | number) => {
     setPosts((prev: any) =>
-      prev.map((p) => {
+      prev.map((p: any) => {
         if (p.id !== postId) return p;
         const nextLiked = !p.liked;
         return { ...p, liked: nextLiked, likes: Math.max(0, (p.likes ?? 0) + (nextLiked ? 1 : -1)) };
@@ -303,7 +303,7 @@ export default function DashboardPage() {
   };
 
   const handleToggleSave = async (postId: string | number) => {
-    setPosts((prev: any) => prev.map((p) => (p.id === postId ? { ...p, saved: !p.saved } : p)));
+    setPosts((prev: any) => prev.map((p: any) => (p.id === postId ? { ...p, saved: !p.saved } : p)));
     if (API_URL) {
       await fetch(`${API_URL}/posts/${postId}/save`, { method: "POST", headers: getHeaders() }).catch(() => {});
     }
@@ -311,7 +311,7 @@ export default function DashboardPage() {
 
   const handleAddComment = async (postId: string | number, text: string) => {
     setPosts((prev: any) =>
-      prev.map((p) =>
+      prev.map((p: any) =>
         p.id === postId
           ? {
               ...p,
@@ -332,7 +332,7 @@ export default function DashboardPage() {
 
   const handleToggleFollow = async (memberId: string) => {
     setSuggestedMembers((prev: any) =>
-      prev.map((m) => (m.id === memberId ? { ...m, following: !m.following } : m))
+      prev.map((m: any) => (m.id === memberId ? { ...m, following: !m.following } : m))
     );
     if (API_URL) {
       await fetch(`${API_URL}/friends/request/${memberId}`, { method: "POST", headers: getHeaders() }).catch(() => {});

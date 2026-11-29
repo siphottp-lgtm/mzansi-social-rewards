@@ -25,7 +25,7 @@ interface ChatThread {
   messages: ChatMessage[];
 }
 
-const MESSAGES_STORAGE_KEY = SHARED_STORAGE_KEYS.messages;
+const MESSAGES_STORAGE_KEY = (SHARED_STORAGE_KEYS as any).messages;
 const PROFILE_STORAGE_KEY = SHARED_STORAGE_KEYS.profile;
 const MEMBER_STORAGE_KEYS = [
   SHARED_STORAGE_KEYS.members,
@@ -112,12 +112,12 @@ function normalizeMemberThreads(rawList: unknown[]): ChatThread[] {
       item.color === "green" || item.color === "pink" || item.color === "blue" || item.color === ""
         ? item.color
         : (["green", "pink", "blue", ""] as const)[idx % 4];
-    const rawAvatar = item.avatarUrl || item.avatar;
+    const rawAvatar = (item as any).avatarUrl || item.avatar;
 
-    const msgs: ChatMessage[] = Array.isArray(item.messages)
-      ? item.messages
-          .filter((m): m is Record<string, unknown> => Boolean(m && typeof m === "object"))
-          .map((m, mIdx) => ({
+    const msgs: ChatMessage[] = Array.isArray((item as any).messages)
+      ? (item as any).messages
+          .filter((m: any): m is Record<string, unknown> => Boolean(m && typeof m === "object"))
+          .map((m: any, mIdx: number) => ({
             id: String(m.id ?? `${id}-msg-${mIdx}`),
             sender: typeof m.sender === "string" && m.sender.trim() ? m.sender.trim() : name,
             isMe: Boolean(m.isMe),
@@ -134,7 +134,7 @@ function normalizeMemberThreads(rawList: unknown[]): ChatThread[] {
       role,
       color,
       avatarUrl: typeof rawAvatar === "string" && rawAvatar.trim() ? rawAvatar.trim() : undefined,
-      unread: typeof item.unread === "number" ? item.unread : 0,
+      unread: typeof (item as any).unread === "number" ? (item as any).unread : 0,
       messages: msgs,
     });
   }
@@ -198,8 +198,8 @@ export default function MessagesPage() {
             name,
             handle: parsed.handle?.trim() || prev.handle,
             initials: makeInitials(name),
-            avatarUrl: parsed.avatarUrl || "",
-            avatar: parsed.avatarUrl || "",
+            avatarUrl: (parsed as any).avatarUrl || "",
+            avatar: (parsed as any).avatarUrl || "",
           }));
         }
       }
@@ -218,8 +218,8 @@ export default function MessagesPage() {
       .then((shared) => {
         if (cancelled || shared.length === 0) return;
         setThreads((prev: any) => {
-          const existingById = new Map(prev.map((t) => [t.id, t]));
-          const merged: ChatThread[] = shared.map((m) => {
+          const existingById = new Map(prev.map((t: any) => [t.id, t]));
+          const merged: ChatThread[] = shared.map((m: any) => {
             const existing = existingById.get(m.id);
             return {
               id: String(m.id),
@@ -228,9 +228,9 @@ export default function MessagesPage() {
               initials: m.initials || makeInitials(m.name),
               role: m.role,
               color: m.color,
-              avatarUrl: m.avatarUrl || existing?.avatarUrl,
-              unread: existing?.unread ?? 0,
-              messages: existing?.messages ?? [],
+              avatarUrl: (m as any).avatarUrl || (existing as any)?.avatarUrl,
+              unread: (existing as any)?.unread ?? 0,
+              messages: (existing as any)?.messages ?? [],
             };
           });
           for (const extra of prev) {
@@ -283,7 +283,7 @@ export default function MessagesPage() {
 
   const selectThread = (id: string) => {
     setActiveId(id);
-    const updated = threads.map((t) => (t.id === id ? { ...t, unread: 0 } : t));
+    const updated = threads.map((t: any) => (t.id === id ? { ...t, unread: 0 } : t));
     persistThreads(updated);
   };
 
@@ -301,9 +301,9 @@ export default function MessagesPage() {
       time: nowLabel,
     };
 
-    const updated = threads.map((t) =>
+    const updated = threads.map((t: any) =>
       t.id === activeThread.id
-        ? { ...t, unread: 0, messages: [...t.messages, outgoing] }
+        ? { ...t, unread: 0, messages: [...(t as any).messages, outgoing] }
         : t
     );
     persistThreads(updated);
@@ -358,8 +358,8 @@ export default function MessagesPage() {
             </div>
           ) : (
             <div style={{ display: "grid", gap: 8 }}>
-              {filteredThreads.map((t) => {
-                const lastMsg = t.messages[t.messages.length - 1];
+              {filteredThreads.map((t: any) => {
+                const lastMsg = (t as any).messages[(t as any).messages.length - 1];
                 const isSelected = t.id === activeThread?.id;
                 return (
                   <button
@@ -384,13 +384,13 @@ export default function MessagesPage() {
                       name={t.memberName}
                       initials={t.initials}
                       color={t.color}
-                      avatarUrl={t.avatarUrl}
+                      avatarUrl={(t as any).avatarUrl}
                       stopPropagation
                     />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
                         <strong style={{ fontSize: 12 }}>{t.memberName}</strong>
-                        {t.unread > 0 && (
+                        {(t as any).unread > 0 && (
                           <span
                             style={{
                               background: "var(--green)",
@@ -401,7 +401,7 @@ export default function MessagesPage() {
                               fontWeight: 700,
                             }}
                           >
-                            {t.unread}
+                            {(t as any).unread}
                           </span>
                         )}
                       </div>
@@ -448,7 +448,7 @@ export default function MessagesPage() {
                     name={activeThread.memberName}
                     initials={activeThread.initials}
                     color={activeThread.color}
-                    avatarUrl={activeThread.avatarUrl}
+                    avatarUrl={(activeThread as any).avatarUrl}
                   />
                   <div>
                     <strong style={{ fontSize: 13 }}>{activeThread.memberName}</strong>
@@ -463,12 +463,12 @@ export default function MessagesPage() {
               </div>
 
               <div style={{ display: "grid", gap: 8, minHeight: 160, maxHeight: 360, overflowY: "auto", paddingRight: 4 }}>
-                {activeThread.messages.length === 0 ? (
+                {(activeThread as any).messages.length === 0 ? (
                   <div className="mz-tiny mz-muted" style={{ textAlign: "center", padding: "28px 12px" }}>
                     Start a conversation with {activeThread.memberName}.
                   </div>
                 ) : (
-                  activeThread.messages.map((m) => (
+                  (activeThread as any).messages.map((m: any) => (
                     <div
                       key={m.id}
                       style={{

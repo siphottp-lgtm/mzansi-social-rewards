@@ -10,9 +10,12 @@ export interface MzansiUser {
   handle?: string;
   role?: string;
   avatar?: string;
+  avatarColor?: string;
+  initials?: string;
   bio?: string;
   location?: string;
   verified?: boolean;
+  [key: string]: any;
 }
 
 export interface MzansiSpace {
@@ -36,6 +39,7 @@ export interface MzansiComment {
 
 export interface MzansiPost {
   id: string | number;
+  name?: string;
   author?: string;
   authorName?: string;
   authorId?: string | number;
@@ -50,8 +54,9 @@ export interface MzansiPost {
   likes?: number;
   likedByMe?: boolean;
   savedByMe?: boolean;
-  comments?: MzansiComment[];
+  comments?: MzansiComment[] | number;
   createdAt?: string;
+  [key: string]: any;
 }
 
 export interface SuggestedMember {
@@ -87,7 +92,7 @@ export interface CommonUpgradeProps {
   onSharePost?: (post: MzansiPost) => Promise<void> | void;
   onBlockAuthor?: (post: MzansiPost) => Promise<void> | void;
   suggestedMembers?: SuggestedMember[];
-  onToggleFollow?: (memberId: string | number) => Promise<void> | void;
+  onToggleFollow?: (memberId: any) => Promise<void> | void;
   onConnectWallet?: () => Promise<void> | void;
   onClaimReward?: () => Promise<void> | void;
   onSendTip?: () => Promise<void> | void;
@@ -544,7 +549,7 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
                   const authorName = post.authorName || post.author || "Community Member";
                   const body = post.text || post.body || post.content || "";
                   const k = String(post.id);
-                  const comments = post.comments || [];
+                  const comments = Array.isArray(post.comments) ? post.comments : [];
                   return (
                     <article
                       key={post.id}
