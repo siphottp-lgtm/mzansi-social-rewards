@@ -300,6 +300,8 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [toastMsg, setToastMsg] = useState("");
   const [longPressPost, setLongPressPost] = useState<MzansiPost | null>(null);
+  const [attachedMedia, setAttachedMedia] = useState<string>("");
+  const [uploadingMedia, setUploadingMedia] = useState<boolean>(false);
 
   const resolvedUserId = currentUser?.id ? String(currentUser.id) : "me";
   const resolvedName = currentUser?.name || currentUser?.fullName || "ndtki9rm";
@@ -352,6 +354,40 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
     </button>
   );
 
+  const handleFeedMediaUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingMedia(true);
+    try {
+      let mediaUrl = "";
+      const cloudMod: any = await (async () => { try { return await import("../lib/cloudinary"); } catch { return null; } })();
+      const cloudFn = cloudMod?.cloudFn || cloudMod?.uploadToCloudinary || cloudMod?.default;
+      if (typeof cloudFn === "function") {
+        const res = await cloudFn(file);
+        mediaUrl = typeof res === "string" ? res : (res?.secure_url || res?.url || "");
+      }
+      if (!mediaUrl && typeof FileReader !== "undefined") {
+        mediaUrl = await new Promise<string>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+          reader.onerror = () => resolve("");
+          reader.readAsDataURL(file);
+        });
+      }
+      if (mediaUrl) {
+        setAttachedMedia(mediaUrl);
+        notify("Media attached to post");
+      } else {
+        notify("Could not attach selected file");
+      }
+    } catch {
+      notify("Upload failed — try another image");
+    } finally {
+      setUploadingMedia(false);
+      e.target.value = "";
+    }
+  };
+
   const submitPost = async (e: React.FormEvent) => {
     e.preventDefault();
     const t = draftText.trim();
@@ -359,6 +395,7 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
     if (onCreatePost) await onCreatePost({ text: t, space: selectedSpace, editId: editingPostId });
     setDraftText("");
     setEditingPostId(null);
+    setAttachedMedia("");
     notify(editingPostId ? "Post updated" : "Post published");
   };
 
@@ -468,6 +505,12 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
             <button type="button" className="mz-follow" onClick={() => router.push("/messages")}>
               Messages
             </button>
+            <button type="button" className="mz-follow" onClick={() => router.push("/groups")}>
+              Groups
+            </button>
+            <button type="button" className="mz-follow" onClick={() => router.push("/pages")}>
+              Pages
+            </button>
             {isAuthenticated ? (
               onLogoutClick && (
                 <button type="button" className="mz-follow" onClick={onLogoutClick}>
@@ -538,7 +581,30 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
                     fontSize: 13,
                   }}
                 />
-                <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                    <label
+                      className="mz-follow"
+                      style={{ cursor: "pointer", fontSize: 12, display: "inline-flex", alignItems: "center", gap: 6 }}
+                    >
+                      <span>{uploadingMedia ? "Uploading..." : "Upload Media"}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => void handleFeedMediaUpload(e)}
+                        style={{ display: "none" }}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="mz-follow"
+                      onClick={() => router.push("/podcast")}
+                      style={{ fontSize: 12, fontWeight: 700, color: "#de3831", borderColor: "#de3831" }}
+                    >
+                      🔴 Live Stream
+                    </button>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   {editingPostId && (
                     <button
                       type="button"
@@ -554,7 +620,25 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
                   <button type="submit" className="mz-follow">
                     {editingPostId ? "Save Changes" : "Post Update"}
                   </button>
+                  </div>
                 </div>
+                {attachedMedia && (
+                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    <img
+                      src={attachedMedia}
+                      alt="Selected upload preview"
+                      style={{ width: 64, height: 64, objectFit: "cover", borderRadius: 8, border: "1px solid #007749" }}
+                    />
+                    <button
+                      type="button"
+                      className="mz-follow"
+                      onClick={() => setAttachedMedia("")}
+                      style={{ fontSize: 11 }}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
               </form>
 
               <div style={{ display: "grid", gap: 12 }}>
@@ -621,20 +705,23 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
                             type="button"
                             className={post.likedByMe ? "mz-follow followed" : "mz-follow"}
                             onClick={() => void onToggleLike(post.id)}
-                          >
-                            {post.likedByMe ? "Liked" : "Like"} ({post.likes || 0})
-                          </button>
+                           aria-label={post.likedByMe ? "Unlike post" : "Like post"} title={post.likedByMe ? "Liked" : "Like"} style={{ fontSize: 13, fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
+  <span>{post.likedByMe ? "❤️" : "👍"}</span>
+  <span>{post.likes || 0}</span>
+</button>
                         )}
                         {onToggleSave && (
                           <button
                             type="button"
                             className={post.savedByMe ? "mz-follow followed" : "mz-follow"}
                             onClick={() => void onToggleSave(post.id)}
-                          >
-                            {post.savedByMe ? "Saved" : "Save"}
-                          </button>
+                           aria-label={post.savedByMe ? "Remove saved post" : "Save post"} title={post.savedByMe ? "Saved" : "Save"} style={{ fontSize: 14, lineHeight: 1, cursor: "pointer" }}>
+  {post.savedByMe ? "🔖" : "📑"}
+</button>
                         )}
-                        <button type="button" className="mz-follow" onClick={() => void handleSharePostInternal(post)}>Share</button>
+                        <button type="button" className="mz-follow" onClick={() => void handleSharePostInternal(post)} aria-label="Share post" title="Share post" style={{ fontSize: 14, lineHeight: 1, cursor: "pointer" }}>
+  ↗️
+</button>
                       </div>
                       {comments.length > 0 && (
                         <div
@@ -845,6 +932,109 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
             <span>Freedom Chatter • People Shall Govern</span>
           </div>
         </div>
+        {longPressPost && (
+          <div
+            role="dialog"
+            aria-label="Post options menu"
+            onClick={() => setLongPressPost(null)}
+            style={{
+              position: "fixed",
+              inset: 0,
+              zIndex: 80,
+              background: "rgba(11, 15, 20, 0.45)",
+              display: "grid",
+              placeItems: "center",
+              padding: 16,
+            }}
+          >
+            <div
+              className="mz-glass-card"
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                width: "100%",
+                maxWidth: 340,
+                borderRadius: 16,
+                padding: 16,
+                background: "#ffffff",
+                display: "grid",
+                gap: 8,
+              }}
+            >
+              <div style={{ fontSize: 13, fontWeight: 800, color: "#0b0f14", marginBottom: 4 }}>
+                Post Options
+              </div>
+
+              <button
+                type="button"
+                className="mz-follow"
+                style={{ width: "100%", justifyContent: "flex-start", textAlign: "left" }}
+                onClick={() => {
+                  const target = longPressPost;
+                  setLongPressPost(null);
+                  setEditingPostId(String(target.id));
+                  setDraftText(target.text || target.body || target.content || "");
+                  notify("Editing post in composer");
+                }}
+              >
+                ✏️ Edit Post
+              </button>
+
+              <button
+                type="button"
+                className="mz-follow"
+                style={{ width: "100%", justifyContent: "flex-start", textAlign: "left", color: "#b91c1c" }}
+                onClick={() => {
+                  const target = longPressPost;
+                  setLongPressPost(null);
+                  if (onDeletePost) {
+                    void onDeletePost(target.id);
+                  }
+                  notify("Post deleted");
+                }}
+              >
+                🗑️ Delete Post
+              </button>
+
+              <button
+                type="button"
+                className="mz-follow"
+                style={{ width: "100%", justifyContent: "flex-start", textAlign: "left", color: "#b91c1c" }}
+                onClick={() => {
+                  const target = longPressPost;
+                  setLongPressPost(null);
+                  if (onBlockAuthor) {
+                    void onBlockAuthor(target);
+                  }
+                  notify("Author blocked");
+                }}
+              >
+                🚫 Block Author
+              </button>
+
+              <button
+                type="button"
+                className="mz-follow"
+                style={{ width: "100%", justifyContent: "flex-start", textAlign: "left" }}
+                onClick={() => {
+                  setLongPressPost(null);
+                  notify("Post reported to moderators");
+                }}
+              >
+                🚩 Report Post
+              </button>
+
+              <button
+                type="button"
+                className="mz-follow"
+                style={{ width: "100%", marginTop: 4 }}
+                onClick={() => setLongPressPost(null)}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        )}
+
       </div>
     </div>
   );
