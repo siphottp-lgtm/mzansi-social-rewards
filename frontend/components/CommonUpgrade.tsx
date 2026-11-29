@@ -210,39 +210,7 @@ export function WatermarkBackdrop({
       </div>
     </div>
   );
-}: {
-  image?: string;
-  imageKey?: string;
-  children?: React.ReactNode;
-}) {
-  const bg = resolveWatermarkSrc(image || imageKey);
-  return (
-    <div
-      className="mz-common-app"
-      style={{
-        position: "relative",
-        minHeight: "100vh",
-        backgroundImage: "url(\x27" + bg + "\x27)",
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        backgroundAttachment: "fixed",
-      }}
-    >
-      <div
-        className="mz-content"
-        style={{
-          position: "relative",
-          minHeight: "100vh",
-          background: "rgba(255, 255, 255, 0.84)",
-          backdropFilter: "blur(3px)",
-        }}
-      >
-        {children}
-      </div>
-    </div>
-  );
 }
-
 export function SwipeUpTaskbar({
   spaces = [],
   selectedSpace,
