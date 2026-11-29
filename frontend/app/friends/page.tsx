@@ -1,9 +1,9 @@
-﻿"use client";
+"use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { CommonUpgrade, type MzansiUser } from "../../components/CommonUpgrade";
-import { friendsApi, SHARED_STORAGE_KEYS, users } from "../../lib/api";
+import { friendsApi, users } from "../../lib/api";
 
 interface FriendItem {
   id: string;
@@ -13,6 +13,14 @@ interface FriendItem {
   handle?: string;
   status?: string;
   avatarUrl?: string;
+}
+
+function buildProfileHref(userId: string, name: string) {
+  return `/profile?userId=${encodeURIComponent(userId)}&name=${encodeURIComponent(name)}`;
+}
+
+function buildMessageHref(userId: string, name: string) {
+  return `/messages?userId=${encodeURIComponent(userId)}&name=${encodeURIComponent(name)}`;
 }
 
 function normalizeFriendEntry(item: Record<string, unknown>, idx: number): FriendItem {
@@ -37,8 +45,7 @@ function normalizeFriendEntry(item: Record<string, unknown>, idx: number): Frien
     personObj.id || personObj.userId || item.friendId || item.addresseeId || item.requesterId || item.id || idx + 1
   );
 
-  const rawAvatar =
-    personObj.avatarUrl || personObj.avatar || item.avatarUrl || item.avatar;
+  const rawAvatar = personObj.avatarUrl || personObj.avatar || item.avatarUrl || item.avatar;
 
   return {
     id: String(item.id || userId),
@@ -55,25 +62,42 @@ function MemberAvatarBadge({
   href,
   name,
   avatarUrl,
-  small = false,
 }: {
   href: string;
   name: string;
   avatarUrl?: string;
-  small?: boolean;
 }) {
-  const sizeClass = small ? "mz-avatar small green" : "mz-avatar green";
   return (
     <Link href={href} style={{ textDecoration: "none", flexShrink: 0 }}>
       {avatarUrl ? (
         <img
           src={avatarUrl}
           alt={name}
-          className={sizeClass}
-          style={{ objectFit: "cover" }}
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: "9999px",
+            objectFit: "cover",
+            border: "2px solid #007749",
+            display: "block",
+          }}
         />
       ) : (
-        <div className={sizeClass}>{name.slice(0, 2).toUpperCase()}</div>
+        <div
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: "9999px",
+            background: "#007749",
+            color: "#fff",
+            fontSize: 13,
+            fontWeight: 800,
+            display: "grid",
+            placeItems: "center",
+          }}
+        >
+          {name.slice(0, 2).toUpperCase()}
+        </div>
       )}
     </Link>
   );
@@ -82,9 +106,9 @@ function MemberAvatarBadge({
 export default function FriendsPage() {
   const [user, setUser] = useState<MzansiUser>({
     id: "me",
-    name: "Member",
-    handle: "@member",
-    initials: "MZ",
+    name: "ndtki9rm",
+    handle: "@ndtki9rm",
+    initials: "ND",
     avatarColor: "green",
   });
   const [friends, setFriends] = useState<FriendItem[]>([]);
@@ -92,6 +116,8 @@ export default function FriendsPage() {
   const [outgoingRequests, setOutgoingRequests] = useState<FriendItem[]>([]);
   const [members, setMembers] = useState<FriendItem[]>([]);
   const [followedIds, setFollowedIds] = useState<Set<string>>(new Set());
+  const [activeTab, setActiveTab] = useState<"all" | "friends" | "requests">("all");
+  const [searchQuery, setSearchQuery] = useState<string>("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState("");
 
@@ -107,13 +133,13 @@ export default function FriendsPage() {
             obj.fullName ||
             [obj.firstName, obj.lastName].filter(Boolean).join(" ") ||
             obj.email ||
-            "Member"
+            "ndtki9rm"
         );
         const rawAvatar = obj.avatarUrl || obj.avatar;
         setUser({
           id: String(obj.id || "me"),
           name: displayName,
-          handle: `@${displayName.toLowerCase().replace(/\s+/g, "")}`,
+          handle: `@${displayName.replace(/^@/, "").toLowerCase().replace(/\s+/g, "")}`,
           initials: displayName.slice(0, 2).toUpperCase(),
           avatarColor: "green",
           avatar: typeof rawAvatar === "string" ? rawAvatar : undefined,
@@ -126,45 +152,30 @@ export default function FriendsPage() {
   const loadData = useCallback(async () => {
     try {
       const [friendsRes, incomingRes, outgoingRes, directoryRes] = await Promise.all([
-        ((friendsApi as any).list ? (friendsApi as any).list() : friendsApi.overview().then((r: any) => r?.friends || r?.list || [])).catch(() => []),
-        ((friendsApi as any).incoming ? (friendsApi as any).incoming() : friendsApi.overview().then((r: any) => r?.incoming || [])).catch(() => []),
-        ((friendsApi as any).outgoing ? (friendsApi as any).outgoing() : friendsApi.overview().then((r: any) => r?.outgoing || [])).catch(() => []),
-        users.directory().catch(() => []),
+        ((friendsApi as any).list
+          ? (friendsApi as any).list()
+          : friendsApi.overview().then((r: any) => r?.friends || r?.list || [])
+        ).catch(() => []),
+        ((friendsApi as any).incoming
+          ? (friendsApi as any).incoming()
+          : friendsApi.overview().then((r: any) => r?.incoming || [])
+        ).catch(() => []),
+        ((friendsApi as any).outgoing
+          ? (friendsApi as any).outgoing()
+          : friendsApi.overview().then((r: any) => r?.outgoing || [])
+        ).catch(() => []),
+        (users as any).directory ? (users as any).directory().catch(() => []) : Promise.resolve([]),
       ]);
 
-      const fList = Array.isArray(friendsRes)
-        ? friendsRes
-        : Array.isArray((friendsRes as { data?: unknown[] })?.data)
-        ? (friendsRes as { data: unknown[] }).data
-        : [];
-      const inList = Array.isArray(incomingRes)
-        ? incomingRes
-        : Array.isArray((incomingRes as { data?: unknown[] })?.data)
-        ? (incomingRes as { data: unknown[] }).data
-        : [];
-      const outList = Array.isArray(outgoingRes)
-        ? outgoingRes
-        : Array.isArray((outgoingRes as { data?: unknown[] })?.data)
-        ? (outgoingRes as { data: unknown[] }).data
-        : [];
-      const dirList = Array.isArray(directoryRes)
-        ? directoryRes
-        : Array.isArray((directoryRes as { data?: unknown[] })?.data)
-        ? (directoryRes as { data: unknown[] }).data
-        : [];
+      const extractList = (res: any) =>
+        Array.isArray(res) ? res : res?.items || res?.data || res?.members || res?.friends || [];
 
-      setFriends(fList.map((item, idx) => normalizeFriendEntry((item || {}) as Record<string, unknown>, idx)));
-      setIncomingRequests(inList.map((item, idx) => normalizeFriendEntry((item || {}) as Record<string, unknown>, idx)));
-      setOutgoingRequests(outList.map((item, idx) => normalizeFriendEntry((item || {}) as Record<string, unknown>, idx)));
-      setMembers(dirList.map((item, idx) => normalizeFriendEntry((item || {}) as Record<string, unknown>, idx)));
-
-      try {
-        window.localStorage.setItem(SHARED_STORAGE_KEYS.members, JSON.stringify(dirList));
-      } catch {
-        // Ignore storage quota errors
-      }
+      setFriends(extractList(friendsRes).map(normalizeFriendEntry));
+      setIncomingRequests(extractList(incomingRes).map(normalizeFriendEntry));
+      setOutgoingRequests(extractList(outgoingRes).map(normalizeFriendEntry));
+      setMembers(extractList(directoryRes).map(normalizeFriendEntry));
     } catch {
-      // Keep current lists if offline
+      setFeedback("Unable to load community connections right now.");
     }
   }, []);
 
@@ -172,19 +183,8 @@ export default function FriendsPage() {
     void loadData();
   }, [loadData]);
 
-  const handleToggleFollow = (targetUserId: string, targetName: string) => {
-    setFollowedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(targetUserId)) {
-        next.delete(targetUserId);
-        setFeedback(`Unfollowed ${targetName}.`);
-      } else {
-        next.add(targetUserId);
-        setFeedback(`Following ${targetName}.`);
-      }
-      return next;
-    });
-  };
+  const friendUserIds = useMemo(() => new Set(friends.map((f) => f.userId)), [friends]);
+  const outgoingUserIds = useMemo(() => new Set(outgoingRequests.map((f) => f.userId)), [outgoingRequests]);
 
   const handleAddFriend = async (targetUserId: string, targetName: string) => {
     setBusyId(targetUserId);
@@ -193,211 +193,338 @@ export default function FriendsPage() {
       await friendsApi.sendRequest(targetUserId);
       setFeedback(`Friend request sent to ${targetName}.`);
       await loadData();
-    } catch (err: unknown) {
-      setFeedback(err instanceof Error ? err.message : "Could not send friend request.");
+    } catch {
+      setFeedback(`Could not send friend request to ${targetName}.`);
     } finally {
       setBusyId(null);
     }
   };
 
-  const handleAccept = async (requestId: string, name: string) => {
+  const handleRespondRequest = async (requestId: string, action: "accept" | "decline") => {
     setBusyId(requestId);
     setFeedback("");
     try {
-      await friendsApi.accept(requestId);
-      setFeedback(`Accepted friend request from ${name}.`);
+      if (action === "accept") {
+        await friendsApi.accept(requestId);
+        setFeedback("Friend request accepted.");
+      } else {
+        await friendsApi.decline(requestId);
+        setFeedback("Friend request declined.");
+      }
       await loadData();
-    } catch (err: unknown) {
-      setFeedback(err instanceof Error ? err.message : "Could not accept request.");
+    } catch {
+      setFeedback("Unable to update friend request.");
     } finally {
       setBusyId(null);
     }
   };
 
-  const handleDecline = async (requestId: string, name: string) => {
-    setBusyId(requestId);
-    setFeedback("");
-    try {
-      await friendsApi.decline(requestId);
-      setFeedback(`Declined friend request from ${name}.`);
-      await loadData();
-    } catch (err: unknown) {
-      setFeedback(err instanceof Error ? err.message : "Could not decline request.");
-    } finally {
-      setBusyId(null);
-    }
+  const handleToggleFollow = async (targetUserId: string, targetName: string) => {
+    const next = new Set(followedIds);
+    const willFollow = !next.has(targetUserId);
+    if (willFollow) next.add(targetUserId);
+    else next.delete(targetUserId);
+    setFollowedIds(next);
+    setFeedback(willFollow ? `Following ${targetName}.` : `Unfollowed ${targetName}.`);
   };
 
-  const handleRemoveFriend = async (friendshipId: string, name: string) => {
-    setBusyId(friendshipId);
-    setFeedback("");
-    try {
-      await friendsApi.remove(friendshipId);
-      setFeedback(`Removed ${name} from friends.`);
-      await loadData();
-    } catch (err: unknown) {
-      setFeedback(err instanceof Error ? err.message : "Could not remove friend.");
-    } finally {
-      setBusyId(null);
-    }
+  const matchesSearch = (item: FriendItem) => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      item.name.toLowerCase().includes(q) ||
+      (item.handle || "").toLowerCase().includes(q) ||
+      (item.email || "").toLowerCase().includes(q)
+    );
   };
 
-  const friendUserIds = new Set(friends.map((f) => f.userId));
-  const outgoingUserIds = new Set(outgoingRequests.map((r) => r.userId));
+  const visibleMembers = members.filter(matchesSearch);
+  const visibleFriends = friends.filter(matchesSearch);
+  const visibleIncoming = incomingRequests.filter(matchesSearch);
 
   return (
     <CommonUpgrade
-      watermarkKey="image2"
       currentUser={user}
       showFeed={false}
-      pageTitle="Friends & Registered Members"
-      pageSubtitle="Send friend requests, manage connections, and browse Mzansi members."
+      pageTitle="Friends & Community Directory"
+      pageSubtitle="Discover members, manage requests, and jump straight into direct chats."
+      watermarkKey="image3"
     >
-      {feedback && (
-        <div className="mz-post" style={{ color: "var(--green)", fontWeight: 600, fontSize: 12 }}>
-          {feedback}
-        </div>
-      )}
-
-      {incomingRequests.length > 0 && (
-        <div className="mz-post">
-          <div className="mz-label" style={{ color: "var(--orange)" }}>
-            FRIEND REQUESTS ({incomingRequests.length})
+      <div style={{ display: "grid", gap: 14 }}>
+        {feedback && (
+          <div
+            role="status"
+            style={{
+              padding: "10px 14px",
+              borderRadius: 12,
+              background: "rgba(255, 255, 255, 0.94)",
+              border: "1px solid #007749",
+              fontSize: 12,
+              fontWeight: 700,
+              color: "#005c38",
+            }}
+          >
+            {feedback}
           </div>
-          {incomingRequests.map((req) => (
-            <div
-              key={req.id}
-              className="mz-post-head"
-              style={{ marginTop: 14, justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}
-            >
-              <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                <MemberAvatarBadge
-                  href={`/profile/?memberId=${encodeURIComponent(String(req.userId || req.id))}&name=${encodeURIComponent(req.name)}`}
-                  name={req.name}
-                  avatarUrl={req.avatarUrl}
-                />
-                <div>
-                  <strong style={{ fontSize: 13 }}>{req.name}</strong>
-                  <div className="mz-tiny mz-muted">{req.handle || req.email || "Wants to connect"}</div>
-                </div>
-              </div>
-              <div style={{ display: "flex", gap: 8 }}>
-                <button
-                  type="button"
-                  className="mz-primary"
-                  disabled={busyId === req.id}
-                  onClick={() => handleAccept(req.id, req.name)}
-                >
-                  Accept
-                </button>
-                <button
-                  type="button"
-                  className="mz-follow"
-                  disabled={busyId === req.id}
-                  onClick={() => handleDecline(req.id, req.name)}
-                >
-                  Decline
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <div className="mz-post">
-        <div className="mz-label" style={{ color: "var(--green)" }}>
-          YOUR FRIENDS ({friends.length})
-        </div>
-        {friends.length === 0 ? (
-          <p className="mz-tiny mz-muted" style={{ marginTop: 10, marginBottom: 0 }}>
-            No connected friends yet. Send a friend request to a member below.
-          </p>
-        ) : (
-          friends.map((f) => (
-            <div
-              key={f.id}
-              className="mz-post-head"
-              style={{ marginTop: 14, justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}
-            >
-              <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                <MemberAvatarBadge
-                  href={`/profile/?memberId=${encodeURIComponent(String(f.userId || f.id))}&name=${encodeURIComponent(f.name)}`}
-                  name={f.name}
-                  avatarUrl={f.avatarUrl}
-                />
-                <div>
-                  <strong style={{ fontSize: 13 }}>{f.name}</strong>
-                  <div className="mz-tiny mz-muted">{f.handle || f.email || "Connected friend"}</div>
-                </div>
-              </div>
-              <button
-                type="button"
-                className="mz-follow"
-                disabled={busyId === f.id}
-                onClick={() => handleRemoveFriend(f.id, f.name)}
-              >
-                Remove
-              </button>
-            </div>
-          ))
         )}
-      </div>
 
-      <div className="mz-post">
-        <div className="mz-label" style={{ color: "var(--orange)" }}>
-          REGISTERED MEMBERS ({members.length})
-        </div>
-        {members.length === 0 ? (
-          <p className="mz-tiny mz-muted" style={{ marginTop: 10, marginBottom: 0 }}>
-            No registered members returned from /users/directory yet.
-          </p>
-        ) : (
-          members.map((m) => {
-            const isFriend = friendUserIds.has(m.userId);
-            const isPending = outgoingUserIds.has(m.userId);
-            const isSelf = m.userId === user.id;
+        <section
+          className="mz-glass-card"
+          style={{
+            padding: 14,
+            borderRadius: 16,
+            display: "flex",
+            flexWrap: "wrap",
+            gap: 10,
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className={activeTab === "all" ? "mz-follow followed" : "mz-follow"}
+              onClick={() => setActiveTab("all")}
+            >
+              Directory ({members.length})
+            </button>
+            <button
+              type="button"
+              className={activeTab === "friends" ? "mz-follow followed" : "mz-follow"}
+              onClick={() => setActiveTab("friends")}
+            >
+              Friends ({friends.length})
+            </button>
+            <button
+              type="button"
+              className={activeTab === "requests" ? "mz-follow followed" : "mz-follow"}
+              onClick={() => setActiveTab("requests")}
+            >
+              Requests ({incomingRequests.length})
+            </button>
+          </div>
 
-            return (
-              <div
-                key={m.id}
-                className="mz-post-head"
-                style={{ marginTop: 14, justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}
-              >
-                <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                  <MemberAvatarBadge
-                    href={`/profile/?memberId=${encodeURIComponent(String(m.userId || m.id))}&name=${encodeURIComponent(m.name)}`}
-                    name={m.name}
-                    avatarUrl={m.avatarUrl}
-                    small
-                  />
-                  <div>
-                    <strong style={{ fontSize: 13 }}>{m.name}</strong>
-                    <div className="mz-tiny mz-muted">{m.handle || m.email || "Registered member"}</div>
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search name or @handle..."
+            style={{
+              minWidth: 220,
+              flex: "1 1 220px",
+              maxWidth: 340,
+              padding: "8px 12px",
+              borderRadius: 10,
+              border: "1px solid rgba(0, 119, 73, 0.28)",
+              background: "rgba(255, 255, 255, 0.92)",
+              fontSize: 13,
+            }}
+          />
+        </section>
+
+        {activeTab === "requests" && (
+          <section className="mz-glass-card" style={{ padding: 14, borderRadius: 16, display: "grid", gap: 10 }}>
+            <strong style={{ fontSize: 14, color: "#007749" }}>Incoming Friend Requests</strong>
+            {visibleIncoming.length === 0 ? (
+              <div style={{ fontSize: 12, color: "rgba(11, 15, 20, 0.65)" }}>
+                No pending incoming requests right now.
+              </div>
+            ) : (
+              visibleIncoming.map((req) => (
+                <div
+                  key={req.id}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: 10,
+                    padding: "10px 12px",
+                    borderRadius: 12,
+                    background: "rgba(255, 255, 255, 0.8)",
+                    border: "1px solid rgba(0, 0, 0, 0.08)",
+                  }}
+                >
+                  <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                    <MemberAvatarBadge
+                      href={buildProfileHref(req.userId, req.name)}
+                      name={req.name}
+                      avatarUrl={req.avatarUrl}
+                    />
+                    <div>
+                      <div style={{ fontSize: 13, fontWeight: 700 }}>{req.name}</div>
+                      <div style={{ fontSize: 11, color: "rgba(11, 15, 20, 0.65)" }}>
+                        {req.handle || req.email || "Community member"}
+                      </div>
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <button
+                      type="button"
+                      className="mz-follow followed"
+                      disabled={busyId === req.id}
+                      onClick={() => void handleRespondRequest(req.id, "accept")}
+                    >
+                      Accept
+                    </button>
+                    <button
+                      type="button"
+                      className="mz-follow"
+                      disabled={busyId === req.id}
+                      onClick={() => void handleRespondRequest(req.id, "decline")}
+                    >
+                      Decline
+                    </button>
                   </div>
                 </div>
+              ))
+            )}
+          </section>
+        )}
 
-                {!isSelf && (
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                    <button
-                      type="button"
-                      className={isFriend || isPending ? "mz-follow followed" : "mz-primary"}
-                      disabled={isFriend || isPending || busyId === m.userId}
-                      onClick={() => handleAddFriend(m.userId, m.name)}
-                    >
-                      {isFriend ? "Friends" : isPending ? "Request Sent" : "Add Friend"}
-                    </button>
-                    <button
-                      type="button"
-                      className={followedIds.has(m.userId) ? "mz-follow followed" : "mz-follow"}
-                      onClick={() => handleToggleFollow(m.userId, m.name)}
-                    >
-                      {followedIds.has(m.userId) ? "Following" : "Follow"}
-                    </button>
-                  </div>
-                )}
+        {activeTab === "friends" && (
+          <section className="mz-glass-card" style={{ padding: 14, borderRadius: 16, display: "grid", gap: 10 }}>
+            <strong style={{ fontSize: 14, color: "#007749" }}>Your Friends</strong>
+            {visibleFriends.length === 0 ? (
+              <div style={{ fontSize: 12, color: "rgba(11, 15, 20, 0.65)" }}>
+                No friends in your list yet. Switch to Directory to connect with members.
               </div>
-            );
-          })
+            ) : (
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
+                  gap: 10,
+                }}
+              >
+                {visibleFriends.map((f) => (
+                  <div
+                    key={f.id}
+                    style={{
+                      padding: 12,
+                      borderRadius: 14,
+                      background: "rgba(255, 255, 255, 0.85)",
+                      border: "1px solid rgba(0, 119, 73, 0.18)",
+                      display: "grid",
+                      gap: 10,
+                    }}
+                  >
+                    <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                      <MemberAvatarBadge
+                        href={buildProfileHref(f.userId, f.name)}
+                        name={f.name}
+                        avatarUrl={f.avatarUrl}
+                      />
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 13, fontWeight: 700 }}>{f.name}</div>
+                        <div style={{ fontSize: 11, color: "rgba(11, 15, 20, 0.65)" }}>
+                          {f.handle || f.email || "Connected member"}
+                        </div>
+                      </div>
+                    </div>
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <Link
+                        href={buildMessageHref(f.userId, f.name)}
+                        className="mz-follow"
+                        style={{ fontSize: 12, textDecoration: "none" }}
+                      >
+                        Message
+                      </Link>
+                      <Link
+                        href={buildProfileHref(f.userId, f.name)}
+                        className="mz-follow"
+                        style={{ fontSize: 12, textDecoration: "none" }}
+                      >
+                        Profile
+                      </Link>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {activeTab === "all" && (
+          <section className="mz-glass-card" style={{ padding: 14, borderRadius: 16, display: "grid", gap: 10 }}>
+            <strong style={{ fontSize: 14, color: "#007749" }}>Community Members</strong>
+            {visibleMembers.length === 0 ? (
+              <div style={{ fontSize: 12, color: "rgba(11, 15, 20, 0.65)" }}>
+                No registered members returned from the directory yet.
+              </div>
+            ) : (
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
+                  gap: 10,
+                }}
+              >
+                {visibleMembers.map((m) => {
+                  const isFriend = friendUserIds.has(m.userId);
+                  const isPending = outgoingUserIds.has(m.userId);
+                  const isSelf = m.userId === user.id;
+
+                  return (
+                    <div
+                      key={m.id}
+                      style={{
+                        padding: 12,
+                        borderRadius: 14,
+                        background: "rgba(255, 255, 255, 0.85)",
+                        border: "1px solid rgba(0, 119, 73, 0.18)",
+                        display: "grid",
+                        gap: 10,
+                      }}
+                    >
+                      <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                        <MemberAvatarBadge
+                          href={buildProfileHref(m.userId, m.name)}
+                          name={m.name}
+                          avatarUrl={m.avatarUrl}
+                        />
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: 13, fontWeight: 700 }}>{m.name}</div>
+                          <div style={{ fontSize: 11, color: "rgba(11, 15, 20, 0.65)" }}>
+                            {m.handle || m.email || "Registered member"}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                        {!isSelf && (
+                          <>
+                            <button
+                              type="button"
+                              className={isFriend || isPending ? "mz-follow followed" : "mz-follow"}
+                              disabled={isFriend || isPending || busyId === m.userId}
+                              onClick={() => void handleAddFriend(m.userId, m.name)}
+                            >
+                              {isFriend ? "Friends" : isPending ? "Requested" : "Add Friend"}
+                            </button>
+                            <button
+                              type="button"
+                              className={followedIds.has(m.userId) ? "mz-follow followed" : "mz-follow"}
+                              onClick={() => void handleToggleFollow(m.userId, m.name)}
+                            >
+                              {followedIds.has(m.userId) ? "Following" : "Follow"}
+                            </button>
+                          </>
+                        )}
+                        <Link
+                          href={buildMessageHref(m.userId, m.name)}
+                          className="mz-follow"
+                          style={{ fontSize: 12, textDecoration: "none" }}
+                        >
+                          Message
+                        </Link>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
         )}
       </div>
     </CommonUpgrade>
