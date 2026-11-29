@@ -157,6 +157,64 @@ export function WatermarkBackdrop({
   imageKey?: string;
   children?: React.ReactNode;
 }) {
+  const mappedKey =
+    imageKey === "image1"
+      ? "/images/jacinta.jpg"
+      : imageKey === "image2"
+      ? "/images/child.jpg"
+      : imageKey === "image3"
+      ? "/images/adv-zuma.jpg"
+      : imageKey;
+  const bg = resolveWatermarkSrc(image || mappedKey);
+  return (
+    <div
+      className="mz-watermark-wrap"
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 0,
+        width: "100vw",
+        height: "100dvh",
+        overflow: "hidden",
+        backgroundColor: "#eef5f0",
+        pointerEvents: children ? "auto" : "none",
+      }}
+    >
+      <img
+        src={bg}
+        alt=""
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          inset: 0,
+          width: "100%",
+          height: "100%",
+          objectFit: "cover",
+          objectPosition: "center top",
+          opacity: 0.48,
+          pointerEvents: "none",
+        }}
+      />
+      <div
+        style={{
+          position: "relative",
+          zIndex: 1,
+          width: "100%",
+          height: "100%",
+          background:
+            "linear-gradient(180deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0.65) 100%)",
+          pointerEvents: children ? "auto" : "none",
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}: {
+  image?: string;
+  imageKey?: string;
+  children?: React.ReactNode;
+}) {
   const bg = resolveWatermarkSrc(image || imageKey);
   return (
     <div
