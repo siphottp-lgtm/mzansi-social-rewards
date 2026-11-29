@@ -248,144 +248,74 @@ export function SwipeUpTaskbar({
         alignItems: "center",
       }}
     >
-      {spaces.map((sp) => (
-        <button
-          key={sp.id}
-          type="button"
-          onClick={() => onSelectSpace && onSelectSpace(sp.id)}
-          style={{
-            fontSize: 11,
-            fontWeight: 700,
-            padding: "4px 10px",
-            borderRadius: 9999,
-            border: "1px solid #007749",
-            background: selectedSpace === sp.id ? "#007749" : "#fff",
-            color: selectedSpace === sp.id ? "#fff" : "#005c38",
-            cursor: "pointer",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {sp.label}
-        </button>
-      ))}
-      {(onConnectWallet || onClaimReward || onSendTip || walletAddress || claimStatus) && (
-        <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 6, fontSize: 11 }}>
-          {walletAddress && (
-            <span>
-              {walletAddress.slice(0, 6)}...{walletAddress.slice(-4)}
-            </span>
-          )}
-          {claimStatus && <span>{claimStatus}</span>}
-          {onConnectWallet && (
-            <button type="button" className="mz-follow" onClick={() => void onConnectWallet()}>
-              Connect
-            </button>
-          )}
-          {onClaimReward && (
-            <button type="button" className="mz-follow" onClick={() => void onClaimReward()}>
-              Claim
-            </button>
-          )}
-          {onSendTip && (
-            <button type="button" className="mz-follow" onClick={() => void onSendTip()}>
-              Tip
-            </button>
-          )}
-        </div>
-      )}
+      {spaces.map((sp: any, idx: number) => {
+        const spLabel = sp.label || sp.name || sp.title || String(sp.id || "Space");
+        const spIcon = sp.icon || sp.emoji || "";
+        return (
+          <button
+            key={String(sp.id || spLabel || idx)}
+            type="button"
+            className={selectedSpace === spLabel ? "mz-follow followed" : "mz-follow"}
+            onClick={() => onSelectSpace && onSelectSpace(spLabel)}
+          >
+            {spIcon ? `${spIcon} ${spLabel}` : spLabel}
+          </button>
+        );
+      })}
     </div>
   );
-}
+};
 
 export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
+  currentUser,
+  posts = [],
+  spaces = [],
+  suggestedMembers = [],
+  selectedSpace = "Community",
+  showFeed = true,
   pageTitle,
   pageSubtitle,
-  watermarkImage,
-  watermarkKey,
-  currentUser,
-  currentUserName,
-  currentUserAvatar,
-  currentUserId,
-  isAuthenticated = false,
-  onLoginClick,
-  onLogoutClick,
-  spaces = [],
-  selectedSpace,
+  watermarkKey = "image1",
+  walletAddress,
+  claimStatus,
   onSelectSpace,
-  posts = [],
-  showFeed = true,
   onCreatePost,
   onToggleLike,
   onToggleSave,
-  onDeletePost,
   onAddComment,
+  onDeletePost,
   onSharePost,
   onBlockAuthor,
-  suggestedMembers = [],
   onToggleFollow,
   onConnectWallet,
   onClaimReward,
   onSendTip,
-  walletAddress,
-  claimStatus,
+  onLoginClick,
+  onLogoutClick,
   children,
 }) => {
   const router = useRouter();
-  const [draftText, setDraftText] = useState<string>("");
+  const [draftText, setDraftText] = useState("");
   const [editingPostId, setEditingPostId] = useState<string | null>(null);
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
+  const [toastMsg, setToastMsg] = useState("");
   const [longPressPost, setLongPressPost] = useState<MzansiPost | null>(null);
-  const [openMenuPostId, setOpenMenuPostId] = useState<string | null>(null);
-  const [toastMsg, setToastMsg] = useState<string>("");
 
-  const resolvedName = currentUserName || currentUser?.name || currentUser?.username || "Community Member";
-  const resolvedAvatar = currentUserAvatar || currentUser?.avatar;
-  const resolvedUserId = currentUserId ?? currentUser?.id;
-
-  const bgSrc = useMemo(
-    () => resolveWatermarkSrc(watermarkImage || watermarkKey),
-    [watermarkImage, watermarkKey]
-  );
-
-  const handleShareClick = async (post: MzansiPost) => {
-    if (onSharePost) {
-      await onSharePost(post);
-      return;
-    }
-    const postIdStr = String(post.id ?? "");
-    const shareUrl =
-      typeof window !== "undefined"
-        ? `${window.location.origin}/dashboard?post=${encodeURIComponent(postIdStr)}`
-        : "/dashboard";
-    const shareText = (post.text || post.body || post.content || "Freedom Chatter community post").slice(0, 140);
-    try {
-      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
-        await navigator.share({ title: "Freedom Chatter", text: shareText, url: shareUrl });
-        notify("Post shared.");
-        return;
-      }
-    } catch {}
-    try {
-      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-        notify("Post link copied to clipboard.");
-        return;
-      }
-    } catch {}
-    notify(`Share ready: ${shareUrl}`);
-  };
+  const resolvedUserId = currentUser?.id ? String(currentUser.id) : "me";
+  const resolvedName = currentUser?.name || currentUser?.fullName || "ndtki9rm";
+  const resolvedAvatar = currentUser?.avatar;
+  const isAuthenticated = Boolean(currentUser && currentUser.id && currentUser.id !== "guest");
+  const bgSrc = resolveWatermarkSrc(watermarkKey);
 
   const notify = (m: string) => {
     setToastMsg(m);
-    setTimeout(() => setToastMsg((p: string) => (p === m ? "" : p)), 2600);
+    setTimeout(() => setToastMsg(""), 3200);
   };
 
-  const goProfile = (id?: string | number, name?: string) => {
+  const goProfile = (uid?: string | number, uname?: string) => {
     router.push(
-      id
-        ? "/profile?id=" + encodeURIComponent(String(id))
-        : name
-        ? "/profile?user=" + encodeURIComponent(name)
+      uid && String(uid) !== resolvedUserId
+        ? `/profile?userId=${encodeURIComponent(String(uid))}&name=${encodeURIComponent(uname || "Member")}`
         : "/profile"
     );
   };
@@ -476,7 +406,7 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
       style={{
         position: "relative",
         minHeight: "100vh",
-        backgroundImage: "url(\x27" + bgSrc + "\x27)",
+        backgroundImage: "url('" + bgSrc + "')",
         backgroundSize: "cover",
         backgroundPosition: "center",
         backgroundAttachment: "fixed",
@@ -663,7 +593,19 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
                             )}
                           </div>
                         </div>
-                        <button type="button" className="mz-follow" aria-label="Post options" title="Post options" onClick={() => setLongPressPost(post)} style={{ fontWeight: 800, padding: "4px 10px" }}>⋮</button>
+                        <button
+                          type="button"
+                          className="mz-follow"
+                          aria-label="More post options"
+                          title="More post options"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setLongPressPost(post);
+                          }}
+                          style={{ fontWeight: 800, fontSize: 15, lineHeight: 1, padding: "4px 10px", cursor: "pointer" }}
+                        >
+                          ⋮
+                        </button>
                       </div>
                       {body && <p style={{ margin: 0, fontSize: 13, lineHeight: 1.45 }}>{body}</p>}
                       {post.image && (

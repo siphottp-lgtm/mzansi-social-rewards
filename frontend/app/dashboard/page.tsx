@@ -101,12 +101,15 @@ const SEED_COMMUNITY_POSTS = [
 
 function readFeedCache() {
   if (typeof window === "undefined") return SEED_COMMUNITY_POSTS;
-  try {
-    const raw = window.localStorage.getItem(FEED_CACHE_KEY);
-    if (!raw) return SEED_COMMUNITY_POSTS;
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-  } catch {}
+  const keys = [FEED_CACHE_KEY, "mzansi_posts", "mzansi_dashboard_posts"];
+  for (const k of keys) {
+    try {
+      const raw = window.localStorage.getItem(k);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    } catch {}
+  }
   return SEED_COMMUNITY_POSTS;
 }
 
