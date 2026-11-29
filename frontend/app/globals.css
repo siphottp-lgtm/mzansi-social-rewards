@@ -5,3 +5,36 @@
 body {
   @apply bg-gray-50 text-gray-900;
 }
+
+@keyframes mzStreamBanner {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-100%); }
+}
+
+.mz-flag-marquee {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  background: linear-gradient(90deg, #000000 0%, #007749 35%, #002395 70%, #de3831 100%);
+  border-top: 2px solid #ffb81c;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.mz-flag-marquee-track {
+  display: inline-flex;
+  white-space: nowrap;
+  gap: 36px;
+  padding-left: 100%;
+  will-change: transform;
+  animation: mzStreamBanner 22s linear infinite;
+}
