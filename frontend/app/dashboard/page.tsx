@@ -79,6 +79,7 @@ function getInitials(name: string): string {
 }
 
 export default function DashboardPage() {
+  const handleLogout = () => { try { localStorage.removeItem("token"); localStorage.removeItem("authToken"); localStorage.removeItem("mzansi_token"); localStorage.removeItem("mzansi_user"); } catch {} window.location.href = "/login"; };
   const [currentUser, setCurrentUser] = useState<MzansiUser>({
     id: "me",
     name: "Mzansi Member",
