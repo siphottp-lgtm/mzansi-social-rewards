@@ -193,7 +193,7 @@ export default function MessagesPage() {
         const parsed = JSON.parse(rawProfile) as { fullName?: string; handle?: string; avatarUrl?: string };
         const name = parsed.fullName?.trim();
         if (name) {
-          setUser((prev) => ({
+          setUser((prev: any) => ({
             ...prev,
             name,
             handle: parsed.handle?.trim() || prev.handle,
@@ -210,14 +210,14 @@ export default function MessagesPage() {
     const stored = readStoredThreads();
     if (stored.length > 0) {
       setThreads(stored);
-      setActiveId((prev) => prev || stored[0].id);
+      setActiveId((prev: any) => prev || stored[0].id);
     }
 
     let cancelled = false;
     void fetchSharedMembers()
       .then((shared) => {
         if (cancelled || shared.length === 0) return;
-        setThreads((prev) => {
+        setThreads((prev: any) => {
           const existingById = new Map(prev.map((t) => [t.id, t]));
           const merged: ChatThread[] = shared.map((m) => {
             const existing = existingById.get(m.id);
@@ -245,7 +245,7 @@ export default function MessagesPage() {
           }
           return merged;
         });
-        setActiveId((prev) => prev || String(shared[0].id));
+        setActiveId((prev: any) => prev || String(shared[0].id));
       })
       .catch(() => {});
 

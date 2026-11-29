@@ -139,7 +139,7 @@ export default function DashboardPage() {
       .then((me: ApiUser | null) => {
         if (!me) return;
         const name = formatName(me);
-        setCurrentUser((prev) => ({
+        setCurrentUser((prev: any) => ({
           ...prev,
           id: String(me.id ?? "me"),
           name,
@@ -247,7 +247,7 @@ export default function DashboardPage() {
                 created?.author?.fullName ||
                 fallbackAuthor;
 
-          setPosts((prev) => [
+          setPosts((prev: any) => [
             mapPost(
               {
                 ...created,
@@ -266,7 +266,7 @@ export default function DashboardPage() {
       }
     }
 
-    setPosts((prev) => [
+    setPosts((prev: any) => [
       {
         id: String(Date.now()),
         name: fallbackAuthor,
@@ -290,7 +290,7 @@ export default function DashboardPage() {
   };
 
   const handleToggleLike = async (postId: string | number) => {
-    setPosts((prev) =>
+    setPosts((prev: any) =>
       prev.map((p) => {
         if (p.id !== postId) return p;
         const nextLiked = !p.liked;
@@ -303,14 +303,14 @@ export default function DashboardPage() {
   };
 
   const handleToggleSave = async (postId: string | number) => {
-    setPosts((prev) => prev.map((p) => (p.id === postId ? { ...p, saved: !p.saved } : p)));
+    setPosts((prev: any) => prev.map((p) => (p.id === postId ? { ...p, saved: !p.saved } : p)));
     if (API_URL) {
       await fetch(`${API_URL}/posts/${postId}/save`, { method: "POST", headers: getHeaders() }).catch(() => {});
     }
   };
 
   const handleAddComment = async (postId: string | number, text: string) => {
-    setPosts((prev) =>
+    setPosts((prev: any) =>
       prev.map((p) =>
         p.id === postId
           ? {
@@ -331,7 +331,7 @@ export default function DashboardPage() {
   };
 
   const handleToggleFollow = async (memberId: string) => {
-    setSuggestedMembers((prev) =>
+    setSuggestedMembers((prev: any) =>
       prev.map((m) => (m.id === memberId ? { ...m, following: !m.following } : m))
     );
     if (API_URL) {
