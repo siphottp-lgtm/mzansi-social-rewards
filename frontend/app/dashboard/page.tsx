@@ -13,6 +13,52 @@ import { claimKasicTaskReward } from "../../lib/celoRewards";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
 
+const FEED_STORAGE_KEY = "mzansi_feed_posts_v1";
+
+const DEFAULT_COMMUNITY_POSTS: ApiPost[] = [
+{
+id: "seed-1",
+content: "Welcome to Soshanguve & Mzansi Community Feed! Share updates, local spaces, and ideas together.",
+space: "general",
+createdAt: "Just now",
+likesCount: 6,
+likedByMe: false,
+savedByMe: false,
+author: { id: "member-jacinta", name: "Jacinta Community", handle: "@jacinta" },
+comments: [],
+},
+{
+id: "seed-2",
+content: "Testing our live podcast room and community rewards on Freedom Chatter. Drop a note if you are tuning in!",
+space: "podcast",
+createdAt: "15m ago",
+likesCount: 4,
+likedByMe: false,
+savedByMe: false,
+author: { id: "member-ndtki9rm", name: "ndtki9rm", handle: "@ndtki9rm" },
+comments: [],
+},
+];
+
+function loadPersistedFeedPosts(): ApiPost[] {
+if (typeof window === "undefined") return DEFAULT_COMMUNITY_POSTS;
+try {
+const raw = window.localStorage.getItem(FEED_STORAGE_KEY);
+if (!raw) return DEFAULT_COMMUNITY_POSTS;
+const parsed = JSON.parse(raw);
+if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+} catch {}
+return DEFAULT_COMMUNITY_POSTS;
+}
+
+function savePersistedFeedPosts(items: ApiPost[]): void {
+if (typeof window === "undefined") return;
+try {
+window.localStorage.setItem(FEED_STORAGE_KEY, JSON.stringify(items));
+} catch {}
+}
+
+
 const FEED_CACHE_KEY = "mzansi_feed_posts_v1";
 const SEED_COMMUNITY_POSTS = [
   {
@@ -147,7 +193,8 @@ export default function DashboardPage() {
     avatarColor: "green",
     unreadMessages: 0,
   });
-  const [posts, setPosts] = useState<any[]>(() => readFeedCache());
+  const [posts, setPosts] = useState<any[]>(SEED_COMMUNITY_POSTS);
+  const hasHydratedFeed = React.useRef(false);
   const [spaces, setSpaces] = useState<MzansiSpace[]>([]);
   const [suggestedMembers, setSuggestedMembers] = useState<SuggestedMember[]>([]);
   const [statusBanner, setStatusBanner] = useState<string>("");
@@ -337,7 +384,8 @@ export default function DashboardPage() {
       }
     }
 
-    setPosts((prev: any) => [
+    setPosts((prev: any) => {
+      const next = [
       {
         id: String(Date.now()),
         name: fallbackAuthor,
@@ -357,7 +405,10 @@ export default function DashboardPage() {
         image: cleanImage,
       },
       ...prev,
-    ]);
+      ];
+      writeFeedCache(next);
+      return next;
+    });
   };
 
   const handleToggleLike = async (postId: string | number) => {

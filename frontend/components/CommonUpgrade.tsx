@@ -335,6 +335,7 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
   const [editingPostId, setEditingPostId] = useState<string | null>(null);
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [longPressPost, setLongPressPost] = useState<MzansiPost | null>(null);
+  const [openMenuPostId, setOpenMenuPostId] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string>("");
 
   const resolvedName = currentUserName || currentUser?.name || currentUser?.username || "Community Member";
@@ -345,6 +346,34 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
     () => resolveWatermarkSrc(watermarkImage || watermarkKey),
     [watermarkImage, watermarkKey]
   );
+
+  const handleShareClick = async (post: MzansiPost) => {
+    if (onSharePost) {
+      await onSharePost(post);
+      return;
+    }
+    const postIdStr = String(post.id ?? "");
+    const shareUrl =
+      typeof window !== "undefined"
+        ? `${window.location.origin}/dashboard?post=${encodeURIComponent(postIdStr)}`
+        : "/dashboard";
+    const shareText = (post.text || post.body || post.content || "Freedom Chatter community post").slice(0, 140);
+    try {
+      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+        await navigator.share({ title: "Freedom Chatter", text: shareText, url: shareUrl });
+        notify("Post shared.");
+        return;
+      }
+    } catch {}
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        notify("Post link copied to clipboard.");
+        return;
+      }
+    } catch {}
+    notify(`Share ready: ${shareUrl}`);
+  };
 
   const notify = (m: string) => {
     setToastMsg(m);
