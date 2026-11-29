@@ -2,6 +2,8 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { CommonUpgrade, MzansiUser } from "../../components/CommonUpgrade";
+import { uploadToCloudinary, isCloudinaryConfigured } from "../../lib/cloudinary";
+import { SHARED_STORAGE_KEYS } from "../../lib/api";
 
 type ProfileTab = "details" | "overview" | "wallet";
 

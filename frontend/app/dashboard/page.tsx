@@ -382,7 +382,8 @@ export default function DashboardPage() {
         <Link href="/friends" className="mz-follow" style={{ fontSize: 12 }}>
           Friends &amp; Follows
         </Link>
-        <Link href="/messages" className="mz-follow" style={{ fontSize: 12 }}>
+        <Link href="/podcast">Podcast</Link>
+            <Link href="/messages" className="mz-follow" style={{ fontSize: 12 }}>
           Messages
         </Link>
         <Link href="/profile" className="mz-follow" style={{ fontSize: 12 }}>
