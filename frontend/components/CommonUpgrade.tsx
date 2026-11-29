@@ -403,6 +403,34 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
     notify(editingPostId ? "Post updated" : "Post published");
   };
 
+  const handleSharePostInternal = async (post: MzansiPost) => {
+    if (onSharePost) {
+      await onSharePost(post);
+      notify("Post shared");
+      return;
+    }
+    const shareUrl =
+      typeof window !== "undefined"
+        ? window.location.origin + "/dashboard?post=" + encodeURIComponent(String(post.id))
+        : "/dashboard";
+    const shareText = (post.text || post.body || post.content || "Freedom Chatter post").slice(0, 140);
+    try {
+      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+        await navigator.share({ title: "Freedom Chatter", text: shareText, url: shareUrl });
+        notify("Post shared");
+        return;
+      }
+    } catch {}
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        notify("Link copied to clipboard");
+        return;
+      }
+    } catch {}
+    notify("Share link: " + shareUrl);
+  };
+
   const submitComment = async (postId: string | number, e: React.FormEvent) => {
     e.preventDefault();
     const k = String(postId);
@@ -606,9 +634,7 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
                             )}
                           </div>
                         </div>
-                        <button type="button" className="mz-follow" onClick={() => setLongPressPost(post)}>
-                          Options
-                        </button>
+                        <button type="button" className="mz-follow" aria-label="Post options" title="Post options" onClick={() => setLongPressPost(post)} style={{ fontWeight: 800, padding: "4px 10px" }}>⋮</button>
                       </div>
                       {body && <p style={{ margin: 0, fontSize: 13, lineHeight: 1.45 }}>{body}</p>}
                       {post.image && (
@@ -637,6 +663,7 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
                             {post.savedByMe ? "Saved" : "Save"}
                           </button>
                         )}
+                        <button type="button" className="mz-follow" onClick={() => void handleSharePostInternal(post)}>Share</button>
                       </div>
                       {comments.length > 0 && (
                         <div

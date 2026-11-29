@@ -13,6 +13,65 @@ import { claimKasicTaskReward } from "../../lib/celoRewards";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
 
+const FEED_CACHE_KEY = "mzansi_feed_posts_v1";
+const SEED_COMMUNITY_POSTS = [
+  {
+    id: "seed-jacinta-1",
+    name: "Jacinta Community",
+    author: "Jacinta Community",
+    initials: "JC",
+    time: "25m ago",
+    space: "Community",
+    following: true,
+    text: "Soshanguve & Mzansi voices together — share local updates, youth projects, and ideas in the feed.",
+    body: "Soshanguve & Mzansi voices together — share local updates, youth projects, and ideas in the feed.",
+    likes: 5,
+    liked: false,
+    likedByMe: false,
+    saved: false,
+    savedByMe: false,
+    comments: [],
+    replies: [],
+  },
+  {
+    id: "seed-kasic-2",
+    name: "KASI Builders",
+    author: "KASI Builders",
+    initials: "KB",
+    time: "1h ago",
+    space: "Celo Rewards",
+    following: false,
+    text: "Community rewards and live podcast rooms are live. Drop a reply or check out /podcast to join the room.",
+    body: "Community rewards and live podcast rooms are live. Drop a reply or check out /podcast to join the room.",
+    likes: 8,
+    liked: false,
+    likedByMe: false,
+    saved: false,
+    savedByMe: false,
+    comments: [],
+    replies: [],
+  },
+];
+
+function readFeedCache() {
+  if (typeof window === "undefined") return SEED_COMMUNITY_POSTS;
+  try {
+    const raw = window.localStorage.getItem(FEED_CACHE_KEY);
+    if (!raw) return SEED_COMMUNITY_POSTS;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+  } catch {}
+  return SEED_COMMUNITY_POSTS;
+}
+
+function writeFeedCache(items: any[]) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(FEED_CACHE_KEY, JSON.stringify(items));
+  } catch {}
+}
+
+
 interface ApiUser {
   id: string | number;
   name?: string;
@@ -88,7 +147,7 @@ export default function DashboardPage() {
     avatarColor: "green",
     unreadMessages: 0,
   });
-  const [posts, setPosts] = useState<MzansiPost[]>([]);
+  const [posts, setPosts] = useState<any[]>(() => readFeedCache());
   const [spaces, setSpaces] = useState<MzansiSpace[]>([]);
   const [suggestedMembers, setSuggestedMembers] = useState<SuggestedMember[]>([]);
   const [statusBanner, setStatusBanner] = useState<string>("");
@@ -216,11 +275,22 @@ export default function DashboardPage() {
     space?: string;
     image?: string;
     imageUrl?: string;
+    editId?: string | null;
   }) => {
     const cleanText = String(payload.text ?? payload.body ?? payload.title ?? "").trim();
     const cleanSpace = String(payload.space ?? "Community");
     const cleanImage = payload.image ?? payload.imageUrl;
     if (!cleanText) return;
+    if (payload.editId) {
+      setPosts((prev: any[]) =>
+        prev.map((p: any) =>
+          String(p.id) === String(payload.editId)
+            ? { ...p, text: cleanText, body: cleanText, content: cleanText }
+            : p
+        )
+      );
+      return;
+    }
 
     const fallbackAuthor =
       (currentUser as { fullName?: string; name?: string }).fullName ||
@@ -331,6 +401,13 @@ export default function DashboardPage() {
     }
   };
 
+  const handleDeletePost = async (postId: string | number) => {
+    setPosts((prev: any[]) => prev.filter((p: any) => p.id !== postId));
+    if (API_URL) {
+      await fetch(`${API_URL}/posts/${postId}`, { method: "DELETE", headers: getHeaders() }).catch(() => {});
+    }
+  };
+
   const handleToggleFollow = async (memberId: string) => {
     setSuggestedMembers((prev: any) =>
       prev.map((m: any) => (m.id === memberId ? { ...m, following: !m.following } : m))
@@ -362,6 +439,7 @@ export default function DashboardPage() {
       onToggleSave={handleToggleSave}
       onAddComment={handleAddComment}
       onToggleFollow={handleToggleFollow}
+      onDeletePost={handleDeletePost}
       onClaimReward={handleClaimReward}
     >
       <div
