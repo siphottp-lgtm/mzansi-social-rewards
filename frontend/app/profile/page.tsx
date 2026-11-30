@@ -76,11 +76,25 @@ export default function ProfilePage() {
   const [savedBanner, setSavedBanner] = useState<string>("");
   const [hydrated, setHydrated] = useState<boolean>(false);
   const [form, setForm] = useState<PersonalDetailsForm>(DEFAULT_FORM);
+  const [viewedMember, setViewedMember] = useState<{ userId: string; name: string; handle: string } | null>(null);
 
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const coverInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search || "");
+      const qUserId = (params.get("userId") || "").trim();
+      const qName = (params.get("name") || "").trim();
+      if (qUserId || qName) {
+        const cleanName = qName || `Member ${qUserId}`;
+        const cleanHandle = `@${cleanName.toLowerCase().replace(/[^a-z0-9_]/g, "") || "member"}`;
+        setViewedMember({ userId: qUserId || cleanName, name: cleanName, handle: cleanHandle });
+      } else {
+        setViewedMember(null);
+      }
+    } catch {}
+
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
@@ -163,9 +177,49 @@ export default function ProfilePage() {
     <CommonUpgrade
       currentUser={currentUser}
       showFeed={false}
-      pageTitle="Your profile"
-      pageSubtitle="Personal details, photos, contact info, and Celo wallet settings."
+      pageTitle={viewedMember ? viewedMember.name : "Your profile"}
+      pageSubtitle={viewedMember ? `Member profile (${viewedMember.handle}) • ID: ${viewedMember.userId}` : "Personal details, photos, contact info, and Celo wallet settings."}
     >
+      {viewedMember && (
+        <div
+          className="mz-glass-card"
+          style={{
+            padding: "10px 14px",
+            borderRadius: 12,
+            marginBottom: 12,
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 10,
+            border: "1px solid rgba(0, 119, 73, 0.35)",
+          }}
+        >
+          <div style={{ fontSize: 13, fontWeight: 700, color: "#0b0f14" }}>
+            Viewing {viewedMember.name} <span style={{ color: "#007749" }}>({viewedMember.handle})</span>
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <a
+              href={`/messages?userId=${encodeURIComponent(viewedMember.userId)}&name=${encodeURIComponent(viewedMember.name)}`}
+              className="mz-follow"
+              style={{ fontSize: 12, textDecoration: "none" }}
+            >
+              Message
+            </a>
+            <button
+              type="button"
+              className="mz-follow"
+              style={{ fontSize: 12 }}
+              onClick={() => {
+                setViewedMember(null);
+                window.history.replaceState({}, "", "/profile");
+              }}
+            >
+              Back to My Profile
+            </button>
+          </div>
+        </div>
+      )}
       {/* Facebook-style Cover Banner + Overlapping Profile Picture Header */}
       <section
         style={{
