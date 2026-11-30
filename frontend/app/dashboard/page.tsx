@@ -196,7 +196,24 @@ export default function DashboardPage() {
     avatarColor: "green",
     unreadMessages: 0,
   });
-  const [posts, setPosts] = useState<any[]>(SEED_COMMUNITY_POSTS);
+  const [posts, setPosts] = useState<any[]>(() => {
+    if (typeof window === "undefined") return SEED_COMMUNITY_POSTS;
+    try {
+      const raw = window.localStorage.getItem(FEED_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      const saved = Array.isArray(parsed) ? parsed : [];
+      const mapById = new Map<string, any>();
+      for (const item of [...saved, ...SEED_COMMUNITY_POSTS]) {
+        if (!item) continue;
+        const key = String(item.id ?? "");
+        if (key && !mapById.has(key)) mapById.set(key, item);
+      }
+      const merged = Array.from(mapById.values());
+      return merged.length > 0 ? merged : SEED_COMMUNITY_POSTS;
+    } catch {
+      return SEED_COMMUNITY_POSTS;
+    }
+  });
   const hasHydratedFeed = React.useRef(false);
   const [spaces, setSpaces] = useState<MzansiSpace[]>([]);
   const [suggestedMembers, setSuggestedMembers] = useState<SuggestedMember[]>([]);
@@ -241,6 +258,13 @@ export default function DashboardPage() {
   };
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(FEED_STORAGE_KEY, JSON.stringify(posts));
+    } catch {}
+  }, [posts]);
+
+  useEffect(() => {
     if (!API_URL) return;
     const headers = getHeaders();
 
@@ -265,7 +289,20 @@ export default function DashboardPage() {
       .then((r) => (r.ok ? r.json() : []))
       .then((data: ApiPost[] | { items?: ApiPost[]; data?: ApiPost[] }) => {
         const list = Array.isArray(data) ? data : data.items ?? data.data ?? [];
-        setPosts(list.map((item, idx) => mapPost(item, idx)));
+        setPosts((prev: any[]) => {
+          const mapped = list.map((item, idx) => mapPost(item, idx));
+          const byId = new Map<string, any>();
+          for (const p of [...mapped, ...prev, ...SEED_COMMUNITY_POSTS]) {
+            if (!p) continue;
+            const key = String(p.id ?? "");
+            if (key && !byId.has(key)) byId.set(key, p);
+          }
+          const next = Array.from(byId.values());
+          try {
+            window.localStorage.setItem(FEED_STORAGE_KEY, JSON.stringify(next));
+          } catch {}
+          return next;
+        });
       })
       .catch(() => {});
 
