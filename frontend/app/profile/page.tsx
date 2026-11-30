@@ -112,6 +112,9 @@ export default function ProfilePage() {
     setForm(nextForm);
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextForm));
+      if (SHARED_STORAGE_KEYS?.profile) {
+        window.localStorage.setItem(SHARED_STORAGE_KEYS.profile, JSON.stringify(nextForm));
+      }
       setSavedBanner(message);
     } catch {
       setSavedBanner("Could not save to browser storage (image may be too large).");

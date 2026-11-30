@@ -646,7 +646,11 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
                   const authorName = post.authorName || post.author || "Community Member";
                   const body = post.text || post.body || post.content || "";
                   const k = String(post.id);
-                  const comments = Array.isArray(post.comments) ? post.comments : [];
+                  const comments = Array.isArray(post.comments)
+                    ? post.comments
+                    : Array.isArray((post as any).replies)
+                      ? (post as any).replies
+                      : [];
                   return (
                     <article
                       key={post.id}
@@ -732,7 +736,7 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
                             borderLeft: "2px solid rgba(0, 119, 73, 0.25)",
                           }}
                         >
-                          {comments.map((c) => {
+                          {comments.map((c: any) => {
                             const cName = c.authorName || c.author || "Member";
                             return (
                               <div key={c.id} style={{ display: "flex", alignItems: "center", gap: 8 }}>

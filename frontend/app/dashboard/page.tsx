@@ -209,8 +209,16 @@ function normalizeFeedPost(raw: any, idx = 0): any | null {
     likes: Number(raw.likes ?? raw.likesCount ?? 0),
     liked: Boolean(raw.liked ?? raw.likedByMe),
     saved: Boolean(raw.saved ?? raw.savedByMe),
-    comments: Array.isArray(raw.comments) ? raw.comments.length : Number(raw.comments ?? 0),
-    replies: Array.isArray(raw.replies) ? raw.replies : [],
+    comments: Array.isArray(raw.comments)
+      ? raw.comments
+      : Array.isArray(raw.replies)
+        ? raw.replies
+        : [],
+    replies: Array.isArray(raw.replies)
+      ? raw.replies
+      : Array.isArray(raw.comments)
+        ? raw.comments
+        : [],
   };
 }
 
@@ -383,7 +391,32 @@ export default function DashboardPage() {
           badgeBg: "var(--orange-lt)",
         })),
       ];
-      setSpaces(combined);
+      let localSpaces: MzansiSpace[] = [];
+      try {
+        const rawG = JSON.parse(window.localStorage.getItem("mzansi_groups_v1") || "[]");
+        const rawP = JSON.parse(window.localStorage.getItem("mzansi_business_pages_v1") || "[]");
+        if (Array.isArray(rawG)) {
+          localSpaces.push(...rawG.map((g: any, idx: number) => ({
+            id: `local-group-${g.id ?? idx}`,
+            name: String(g.name || g.title || "Group"),
+            icon: "👥",
+            badgeBg: "var(--green-lt)",
+          })));
+        }
+        if (Array.isArray(rawP)) {
+          localSpaces.push(...rawP.map((p: any, idx: number) => ({
+            id: `local-page-${p.id ?? idx}`,
+            name: String(p.title || p.name || "Page"),
+            icon: "📄",
+            badgeBg: "var(--orange-lt)",
+          })));
+        }
+      } catch {}
+      const spaceMap = new Map<string, MzansiSpace>();
+      for (const s of [...combined, ...localSpaces]) {
+        if (!spaceMap.has(s.name)) spaceMap.set(s.name, s);
+      }
+      setSpaces(Array.from(spaceMap.values()));
     });
   }, []);
 
@@ -506,17 +539,32 @@ export default function DashboardPage() {
   };
 
   const handleAddComment = async (postId: string | number, text: string) => {
-    setPosts((prev: any) =>
-      prev.map((p: any) =>
-        p.id === postId
-          ? {
-              ...p,
-              comments: (Array.isArray(p.comments) ? p.comments.length : p.comments ?? 0) + 1,
-              replies: [...(p.replies ?? []), { author: currentUser.name || "Member", text }],
-            }
-          : p
-      )
-    );
+    const cleanReply = String(text || "").trim();
+    if (!cleanReply) return;
+    const replyEntry = {
+      id: `c-${Date.now()}`,
+      author: currentUser.name || "Member",
+      text: cleanReply,
+      time: "Just now",
+    };
+    setPosts((prev: any) => {
+      const next = prev.map((p: any) => {
+        if (String(p.id) !== String(postId)) return p;
+        const existingList = Array.isArray(p.comments)
+          ? p.comments
+          : Array.isArray(p.replies)
+            ? p.replies
+            : [];
+        const updatedList = [...existingList, replyEntry];
+        return {
+          ...p,
+          comments: updatedList,
+          replies: updatedList,
+        };
+      });
+      writeFeedCache(next);
+      return next;
+    });
     if (API_URL) {
       await fetch(`${API_URL}/posts/${postId}/comments`, {
         method: "POST",
