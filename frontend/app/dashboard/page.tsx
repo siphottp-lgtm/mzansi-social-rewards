@@ -396,25 +396,32 @@ export default function DashboardPage() {
         const rawG = JSON.parse(window.localStorage.getItem("mzansi_groups_v1") || "[]");
         const rawP = JSON.parse(window.localStorage.getItem("mzansi_business_pages_v1") || "[]");
         if (Array.isArray(rawG)) {
-          localSpaces.push(...rawG.map((g: any, idx: number) => ({
-            id: `local-group-${g.id ?? idx}`,
-            name: String(g.name || g.title || "Group"),
-            icon: "👥",
-            badgeBg: "var(--green-lt)",
-          })));
+          localSpaces.push(...rawG.map((g: any, idx: number) => {
+            const spLabel = String(g.name || g.title || "Group");
+            return {
+              id: `local-group-${g.id ?? idx}`,
+              label: spLabel,
+              icon: "👥",
+              badgeBg: "var(--green-lt)",
+            };
+          }));
         }
         if (Array.isArray(rawP)) {
-          localSpaces.push(...rawP.map((p: any, idx: number) => ({
-            id: `local-page-${p.id ?? idx}`,
-            name: String(p.title || p.name || "Page"),
-            icon: "📄",
-            badgeBg: "var(--orange-lt)",
-          })));
+          localSpaces.push(...rawP.map((p: any, idx: number) => {
+            const spLabel = String(p.title || p.name || "Page");
+            return {
+              id: `local-page-${p.id ?? idx}`,
+              label: spLabel,
+              icon: "📄",
+              badgeBg: "var(--orange-lt)",
+            };
+          }));
         }
       } catch {}
       const spaceMap = new Map<string, MzansiSpace>();
       for (const s of [...combined, ...localSpaces]) {
-        if (!spaceMap.has(s.name)) spaceMap.set(s.name, s);
+        const key = String(s.label ?? "");
+        if (key && !spaceMap.has(key)) spaceMap.set(key, s);
       }
       setSpaces(Array.from(spaceMap.values()));
     });
