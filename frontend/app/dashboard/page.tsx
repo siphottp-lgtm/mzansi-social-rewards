@@ -186,6 +186,34 @@ function getInitials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
+
+function normalizeFeedPost(raw: any, idx = 0): any | null {
+  if (!raw || typeof raw !== "object") return null;
+  const textVal = String(raw.text ?? raw.body ?? raw.content ?? "").trim();
+  if (!textVal && !raw.image && !raw.imageUrl) return null;
+  const authorLabel =
+    typeof raw.author === "string"
+      ? raw.author.trim() || "Mzansi Member"
+      : formatName(raw.author ?? raw.user) || raw.name || "Mzansi Member";
+  return {
+    ...raw,
+    id: String(raw.id ?? `post-${idx + 1}`),
+    name: authorLabel,
+    author: authorLabel,
+    initials: raw.initials || getInitials(authorLabel),
+    time: raw.time || (raw.createdAt ? new Date(raw.createdAt).toLocaleDateString("en-ZA") : "Just now"),
+    space: String(raw.space || "Community"),
+    text: textVal || "Shared a post",
+    body: textVal || "Shared a post",
+    content: textVal || "Shared a post",
+    likes: Number(raw.likes ?? raw.likesCount ?? 0),
+    liked: Boolean(raw.liked ?? raw.likedByMe),
+    saved: Boolean(raw.saved ?? raw.savedByMe),
+    comments: Array.isArray(raw.comments) ? raw.comments.length : Number(raw.comments ?? 0),
+    replies: Array.isArray(raw.replies) ? raw.replies : [],
+  };
+}
+
 export default function DashboardPage() {
   const handleLogout = () => { try { localStorage.removeItem("token"); localStorage.removeItem("authToken"); localStorage.removeItem("mzansi_token"); localStorage.removeItem("mzansi_user"); } catch {} window.location.href = "/login"; };
   const [currentUser, setCurrentUser] = useState<MzansiUser>({
@@ -197,19 +225,22 @@ export default function DashboardPage() {
     unreadMessages: 0,
   });
   const [posts, setPosts] = useState<any[]>(() => {
-    if (typeof window === "undefined") return SEED_COMMUNITY_POSTS;
+    if (typeof window === "undefined") {
+      return SEED_COMMUNITY_POSTS.map((p, i) => normalizeFeedPost(p, i)).filter(Boolean);
+    }
     try {
       const raw = window.localStorage.getItem(FEED_STORAGE_KEY);
       const parsed = raw ? JSON.parse(raw) : [];
       const saved = Array.isArray(parsed) ? parsed : [];
-      const mapById = new Map<string, any>();
+      const byId = new Map<string, any>();
       for (const item of [...saved, ...SEED_COMMUNITY_POSTS]) {
-        if (!item) continue;
-        const key = String(item.id ?? "");
-        if (key && !mapById.has(key)) mapById.set(key, item);
+        const norm = normalizeFeedPost(item, byId.size);
+        if (norm && !byId.has(norm.id)) {
+          byId.set(norm.id, norm);
+        }
       }
-      const merged = Array.from(mapById.values());
-      return merged.length > 0 ? merged : SEED_COMMUNITY_POSTS;
+      const list = Array.from(byId.values());
+      return list.length > 0 ? list : SEED_COMMUNITY_POSTS;
     } catch {
       return SEED_COMMUNITY_POSTS;
     }
@@ -290,12 +321,13 @@ export default function DashboardPage() {
       .then((data: ApiPost[] | { items?: ApiPost[]; data?: ApiPost[] }) => {
         const list = Array.isArray(data) ? data : data.items ?? data.data ?? [];
         setPosts((prev: any[]) => {
-          const mapped = list.map((item, idx) => mapPost(item, idx));
+          const mapped = list.map((item, idx) => normalizeFeedPost(mapPost(item, idx), idx)).filter(Boolean);
           const byId = new Map<string, any>();
-          for (const p of [...mapped, ...prev, ...SEED_COMMUNITY_POSTS]) {
-            if (!p) continue;
-            const key = String(p.id ?? "");
-            if (key && !byId.has(key)) byId.set(key, p);
+          for (const p of [...prev, ...mapped, ...SEED_COMMUNITY_POSTS]) {
+            const norm = normalizeFeedPost(p, byId.size);
+            if (norm && !byId.has(norm.id)) {
+              byId.set(norm.id, norm);
+            }
           }
           const next = Array.from(byId.values());
           try {
@@ -369,13 +401,15 @@ export default function DashboardPage() {
     const cleanImage = payload.image ?? payload.imageUrl;
     if (!cleanText) return;
     if (payload.editId) {
-      setPosts((prev: any[]) =>
-        prev.map((p: any) =>
+      setPosts((prev: any[]) => {
+        const next = prev.map((p: any) =>
           String(p.id) === String(payload.editId)
             ? { ...p, text: cleanText, body: cleanText, content: cleanText }
             : p
-        )
-      );
+        );
+        writeFeedCache(next);
+        return next;
+      });
       return;
     }
 
