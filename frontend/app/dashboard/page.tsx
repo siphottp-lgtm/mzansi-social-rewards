@@ -14,6 +14,25 @@ import { claimKasicTaskReward } from "../../lib/celoRewards";
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
 
 const FEED_STORAGE_KEY = "mzansi_feed_posts_v1";
+const FOLLOWING_STORAGE_KEY = "mzansi_following_ids_v1";
+
+function readFollowingIds(): Set<string> {
+  if (typeof window === "undefined") return new Set();
+  try {
+    const raw = window.localStorage.getItem(FOLLOWING_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(parsed) ? parsed.map(String) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function writeFollowingIds(ids: Set<string>): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(FOLLOWING_STORAGE_KEY, JSON.stringify(Array.from(ids)));
+  } catch {}
+}
 
 const DEFAULT_COMMUNITY_POSTS: ApiPost[] = [
 {
@@ -351,16 +370,18 @@ export default function DashboardPage() {
       .then((data: ApiUser[] | { items?: ApiUser[]; data?: ApiUser[] }) => {
         const list = Array.isArray(data) ? data : data.items ?? data.data ?? [];
         const colors: Array<"" | "green" | "pink" | "blue"> = ["green", "pink", "blue", ""];
+        const savedFollowing = readFollowingIds();
         setSuggestedMembers(
           list.slice(0, 6).map((u, idx) => {
             const name = formatName(u);
+            const memberId = String(u.id ?? idx + 1);
             return {
-              id: String(u.id ?? idx + 1),
+              id: memberId,
               name,
               role: u.role || "Community member",
               initials: getInitials(name),
               color: colors[idx % colors.length],
-              following: false,
+              following: savedFollowing.has(memberId),
             };
           })
         );
@@ -589,8 +610,13 @@ export default function DashboardPage() {
   };
 
   const handleToggleFollow = async (memberId: string) => {
+    const key = String(memberId);
+    const nextIds = readFollowingIds();
+    if (nextIds.has(key)) nextIds.delete(key);
+    else nextIds.add(key);
+    writeFollowingIds(nextIds);
     setSuggestedMembers((prev: any) =>
-      prev.map((m: any) => (m.id === memberId ? { ...m, following: !m.following } : m))
+      prev.map((m: any) => (String(m.id) === key ? { ...m, following: nextIds.has(key) } : m))
     );
     if (API_URL) {
       await fetch(`${API_URL}/friends/request/${memberId}`, { method: "POST", headers: getHeaders() }).catch(() => {});

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 
 export interface MzansiUser {
@@ -300,6 +300,23 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [toastMsg, setToastMsg] = useState("");
   const [longPressPost, setLongPressPost] = useState<MzansiPost | null>(null);
+  const longPressTimerRef = useRef<number | null>(null);
+
+  const startPostLongPress = (targetPost: MzansiPost) => {
+    if (longPressTimerRef.current) {
+      window.clearTimeout(longPressTimerRef.current);
+    }
+    longPressTimerRef.current = window.setTimeout(() => {
+      setLongPressPost(targetPost);
+    }, 450);
+  };
+
+  const cancelPostLongPress = () => {
+    if (longPressTimerRef.current) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
   const [attachedMedia, setAttachedMedia] = useState<string>("");
   const [uploadingMedia, setUploadingMedia] = useState<boolean>(false);
 
@@ -681,19 +698,6 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
                             )}
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          className="mz-follow"
-                          aria-label="More post options"
-                          title="More post options"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setLongPressPost(post);
-                          }}
-                          style={{ fontWeight: 800, fontSize: 15, lineHeight: 1, padding: "4px 10px", cursor: "pointer" }}
-                        >
-                          ⋮
-                        </button>
                       </div>
                       {body && <p style={{ margin: 0, fontSize: 13, lineHeight: 1.45 }}>{body}</p>}
                       {post.image && (
@@ -918,6 +922,22 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
               <button
                 type="button"
                 className="mz-follow"
+                style={{ textAlign: "left" }}
+                onClick={() => {
+                  const origin = typeof window !== "undefined" ? window.location.origin : "";
+                  const treeUrl = `${origin}/dashboard?postId=${encodeURIComponent(String(longPressPost.id))}&tree=1`;
+                  try {
+                    void navigator.clipboard?.writeText(treeUrl);
+                  } catch {}
+                  notify(`🌳 Tree link: ${treeUrl}`);
+                  setLongPressPost(null);
+                }}
+              >
+                🌳 Tree Link
+              </button>
+              <button
+                type="button"
+                className="mz-follow"
                 style={{ textAlign: "left", color: "#b91c1c" }}
                 onClick={() => {
                   notify("Post reported to moderators");
@@ -948,8 +968,6 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
             <span>Freedom Chatter • People Shall Govern</span>
           </div>
         </div>
-        
-        )}
 
       </div>
     </div>
