@@ -643,11 +643,9 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
                       ? (post as any).replies
                       : [];
                   return (
-                    <article
-                      key={post.id}
-                      className="mz-glass-card"
+                    <article key={post.id} className="mz-glass-card"
                       style={{ padding: 14, borderRadius: 14, display: "grid", gap: 10 }}
-                    >
+                     onPointerDown={() => startPostLongPress(post)} onPointerUp={cancelPostLongPress} onPointerLeave={cancelPostLongPress} onPointerCancel={cancelPostLongPress} onContextMenu={(e) => { e.preventDefault(); setLongPressPost(post); }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                           {renderAvatar(post.avatar, authorName, 36, () => goProfile(post.authorId, authorName))}
@@ -956,16 +954,18 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
               aria-label="Emoji navigation taskbar"
               style={{
                 position: "fixed",
-                bottom: 78,
-                left: "50%",
-                transform: "translateX(-50%)",
-                zIndex: 60,
+                top: 68,
+                right: 62,
+                zIndex: 65,
                 display: "flex",
+                flexWrap: "wrap",
+                justifyContent: "flex-end",
+                maxWidth: "calc(100vw - 84px)",
                 alignItems: "center",
                 gap: 6,
                 padding: "6px 10px",
-                borderRadius: 999,
-                background: "rgba(255, 255, 255, 0.94)",
+                borderRadius: 24,
+                background: "rgba(255, 255, 255, 0.96)",
                 border: "1px solid rgba(0, 119, 73, 0.28)",
                 boxShadow: "0 8px 24px rgba(0, 0, 0, 0.12)",
                 backdropFilter: "blur(8px)",
@@ -1084,7 +1084,17 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
               )}
             </nav>
 
-            <SwipeUpTaskbar
+            <div
+              data-top-right-taskbar="true"
+              style={{
+                position: "fixed",
+                top: 118,
+                right: 16,
+                zIndex: 64,
+                maxWidth: "min(420px, calc(100vw - 32px))",
+              }}
+            >
+              <SwipeUpTaskbar
               spaces={spaces}
               selectedSpace={selectedSpace}
               onSelectSpace={onSelectSpace}
@@ -1094,6 +1104,7 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
               walletAddress={walletAddress}
               claimStatus={claimStatus}
             />
+            </div>
           </>
         )}
 
