@@ -478,16 +478,19 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
       >
         <header
           style={{
-            position: "sticky",
+            position: "fixed",
             top: 0,
-            zIndex: 40,
+            left: 0,
+            right: 0,
+            zIndex: 80,
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
             gap: 12,
-            padding: "12px 16px",
-            background: "rgba(255, 255, 255, 0.92)",
-            borderBottom: "1px solid rgba(0, 119, 73, 0.2)",
+            padding: "10px 16px",
+            background: "#ffffff",
+            borderBottom: "1px solid rgba(0, 119, 73, 0.22)",
+            boxShadow: "0 2px 10px rgba(11, 15, 20, 0.08)",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -515,7 +518,7 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
           </div>
         </header>
 
-        <main style={{ padding: "24px 16px 88px", display: "grid", gap: 16 }}>
+        <main style={{ padding: "84px 16px 88px", display: "grid", gap: 16 }}>
           {toastMsg && (
             <div
               role="status"
