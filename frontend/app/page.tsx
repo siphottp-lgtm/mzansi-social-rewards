@@ -102,7 +102,7 @@ export default function HomePage() {
                 color: "#005c38",
               }}
             >
-              The People Shall Govern - Freedom Chatter
+              The People Shall Govern - Mzansi
             </p>
 
             <div style={{ display: "flex", justifyContent: "center", gap: 10, flexWrap: "wrap" }}>
@@ -169,9 +169,9 @@ export default function HomePage() {
 
       <div className="mz-flag-marquee" role="region" aria-label="Community Banner">
         <div className="mz-flag-marquee-track">
-          <span>🇿🇦 Freedom Chatter • People Shall Govern</span>
+          <span>🇿🇦 Mzansi • People Shall Govern</span>
           <span>★ Together We Can Do It • Mzansi Community Network</span>
-          <span>🇿🇦 Freedom Chatter • People Shall Govern</span>
+          <span>🇿🇦 Mzansi • People Shall Govern</span>
         </div>
       </div>
     </div>

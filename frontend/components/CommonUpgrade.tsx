@@ -124,22 +124,7 @@ export function MzansiBrandMark({
 }) {
   return (
     <div style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
-      <span
-        style={{
-          width: 32,
-          height: 32,
-          borderRadius: "9999px",
-          background: "#007749",
-          color: "#fff",
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontWeight: 800,
-          fontSize: 13,
-        }}
-      >
-        FC
-      </span>
+      <img src="/images/mzansi-logo.svg" alt="Mzansi" style={{ width: 34, height: 34, borderRadius: 8, objectFit: "contain", display: "block" }} />
       <div>
         <div style={{ fontWeight: 800, fontSize: 14, color: "#0b0f14" }}>{title}</div>
         <div style={{ fontSize: 11, color: "#007749", fontWeight: 600 }}>{subtitle}</div>
@@ -1121,9 +1106,9 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
           }}
         >
           <div className="mz-flag-marquee-track">
-            <span>Freedom Chatter • People Shall Govern</span>
+            <span>Mzansi • People Shall Govern</span>
             <span>Together We Can Do It • Mzansi Community Network</span>
-            <span>Freedom Chatter • People Shall Govern</span>
+            <span>Mzansi • People Shall Govern</span>
           </div>
         </div>
 

@@ -165,9 +165,9 @@ export default function RegisterPage() {
 
       <div className="mz-flag-marquee">
         <div className="mz-flag-marquee-track">
-          <span>🇿🇦 Freedom Chatter • People Shall Govern</span>
+          <span>🇿🇦 Mzansi • People Shall Govern</span>
           <span>★ Together We Can Do It • Mzansi Community Network</span>
-          <span>🇿🇦 Freedom Chatter • People Shall Govern</span>
+          <span>🇿🇦 Mzansi • People Shall Govern</span>
         </div>
       </div>
     </div>
