@@ -300,6 +300,7 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [toastMsg, setToastMsg] = useState("");
   const [longPressPost, setLongPressPost] = useState<MzansiPost | null>(null);
+  const [taskbarOpen, setTaskbarOpen] = useState<boolean>(false);
   const longPressTimerRef = useRef<number | null>(null);
 
   const startPostLongPress = (targetPost: MzansiPost) => {
@@ -919,124 +920,179 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
             </div>
           </div>
         )}
-        <nav
-          aria-label="Emoji navigation taskbar"
+        <button
+          type="button"
+          aria-label={taskbarOpen ? "Hide taskbar" : "Open taskbar"}
+          title={taskbarOpen ? "Hide taskbar" : "Open taskbar"}
+          onClick={() => setTaskbarOpen((prev) => !prev)}
           style={{
             position: "fixed",
-            bottom: 42,
-            left: "50%",
-            transform: "translateX(-50%)",
-            zIndex: 60,
-            display: "flex",
-            alignItems: "center",
-            gap: 6,
-            padding: "6px 10px",
-            borderRadius: 999,
-            background: "rgba(255, 255, 255, 0.94)",
-            border: "1px solid rgba(0, 119, 73, 0.28)",
-            boxShadow: "0 8px 24px rgba(0, 0, 0, 0.12)",
-            backdropFilter: "blur(8px)",
+            bottom: 14,
+            right: 16,
+            zIndex: 70,
+            width: 38,
+            height: 38,
+            borderRadius: "50%",
+            border: "1px solid rgba(0, 119, 73, 0.35)",
+            background: "rgba(255, 255, 255, 0.95)",
+            color: "#005c38",
+            fontSize: 14,
+            fontWeight: 800,
+            display: "grid",
+            placeItems: "center",
+            boxShadow: "0 6px 18px rgba(0, 0, 0, 0.14)",
+            cursor: "pointer",
           }}
         >
-          <button
-            type="button"
-            className="mz-follow"
-            aria-label="Feed"
-            title="Feed"
-            onClick={() => router.push("/dashboard")}
-            style={{ fontSize: 16, lineHeight: 1, padding: "6px 10px", cursor: "pointer" }}
-          >
-            🏠
-          </button>
-          <button
-            type="button"
-            className="mz-follow"
-            aria-label="Friends"
-            title="Friends"
-            onClick={() => router.push("/friends")}
-            style={{ fontSize: 16, lineHeight: 1, padding: "6px 10px", cursor: "pointer" }}
-          >
-            👥
-          </button>
-          <button
-            type="button"
-            className="mz-follow"
-            aria-label="Messages"
-            title="Messages"
-            onClick={() => router.push("/messages")}
-            style={{ fontSize: 16, lineHeight: 1, padding: "6px 10px", cursor: "pointer" }}
-          >
-            💬
-          </button>
-          <button
-            type="button"
-            className="mz-follow"
-            aria-label="Groups"
-            title="Groups"
-            onClick={() => router.push("/groups")}
-            style={{ fontSize: 16, lineHeight: 1, padding: "6px 10px", cursor: "pointer" }}
-          >
-            🛡️
-          </button>
-          <button
-            type="button"
-            className="mz-follow"
-            aria-label="Pages"
-            title="Pages"
-            onClick={() => router.push("/pages")}
-            style={{ fontSize: 16, lineHeight: 1, padding: "6px 10px", cursor: "pointer" }}
-          >
-            📄
-          </button>
-          <button
-            type="button"
-            className="mz-follow"
-            aria-label="Podcast"
-            title="Podcast"
-            onClick={() => router.push("/podcast")}
-            style={{ fontSize: 16, lineHeight: 1, padding: "6px 10px", cursor: "pointer" }}
-          >
-            🎙️
-          </button>
-          {isAuthenticated ? (
-            onLogoutClick && (
-              <button
-                type="button"
-                className="mz-follow"
-                aria-label="Log out"
-                title="Log out"
-                onClick={onLogoutClick}
-                style={{ fontSize: 16, lineHeight: 1, padding: "6px 10px", cursor: "pointer" }}
-              >
-                🔒
-              </button>
-            )
-          ) : (
-            onLoginClick && (
-              <button
-                type="button"
-                className="mz-follow"
-                aria-label="Log in"
-                title="Log in"
-                onClick={onLoginClick}
-                style={{ fontSize: 16, lineHeight: 1, padding: "6px 10px", cursor: "pointer" }}
-              >
-                🔑
-              </button>
-            )
-          )}
-        </nav>
+          {taskbarOpen ? "▼" : "▲"}
+        </button>
 
-        <SwipeUpTaskbar
-          spaces={spaces}
-          selectedSpace={selectedSpace}
-          onSelectSpace={onSelectSpace}
-          onConnectWallet={onConnectWallet}
-          onClaimReward={onClaimReward}
-          onSendTip={onSendTip}
-          walletAddress={walletAddress}
-          claimStatus={claimStatus}
-        />
+        {taskbarOpen && (
+          <>
+            <nav
+              aria-label="Emoji navigation taskbar"
+              style={{
+                position: "fixed",
+                bottom: 58,
+                left: "50%",
+                transform: "translateX(-50%)",
+                zIndex: 60,
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "6px 10px",
+                borderRadius: 999,
+                background: "rgba(255, 255, 255, 0.94)",
+                border: "1px solid rgba(0, 119, 73, 0.28)",
+                boxShadow: "0 8px 24px rgba(0, 0, 0, 0.12)",
+                backdropFilter: "blur(8px)",
+              }}
+            >
+              <button
+                type="button"
+                className="mz-follow"
+                aria-label="Feed"
+                title="Feed"
+                onClick={() => {
+                  setTaskbarOpen(false);
+                  router.push("/dashboard");
+                }}
+                style={{ fontSize: 16, lineHeight: 1, padding: "6px 10px", cursor: "pointer" }}
+              >
+                🏠
+              </button>
+              <button
+                type="button"
+                className="mz-follow"
+                aria-label="Friends"
+                title="Friends"
+                onClick={() => {
+                  setTaskbarOpen(false);
+                  router.push("/friends");
+                }}
+                style={{ fontSize: 16, lineHeight: 1, padding: "6px 10px", cursor: "pointer" }}
+              >
+                👥
+              </button>
+              <button
+                type="button"
+                className="mz-follow"
+                aria-label="Messages"
+                title="Messages"
+                onClick={() => {
+                  setTaskbarOpen(false);
+                  router.push("/messages");
+                }}
+                style={{ fontSize: 16, lineHeight: 1, padding: "6px 10px", cursor: "pointer" }}
+              >
+                💬
+              </button>
+              <button
+                type="button"
+                className="mz-follow"
+                aria-label="Groups"
+                title="Groups"
+                onClick={() => {
+                  setTaskbarOpen(false);
+                  router.push("/groups");
+                }}
+                style={{ fontSize: 16, lineHeight: 1, padding: "6px 10px", cursor: "pointer" }}
+              >
+                🛡️
+              </button>
+              <button
+                type="button"
+                className="mz-follow"
+                aria-label="Pages"
+                title="Pages"
+                onClick={() => {
+                  setTaskbarOpen(false);
+                  router.push("/pages");
+                }}
+                style={{ fontSize: 16, lineHeight: 1, padding: "6px 10px", cursor: "pointer" }}
+              >
+                📄
+              </button>
+              <button
+                type="button"
+                className="mz-follow"
+                aria-label="Podcast"
+                title="Podcast"
+                onClick={() => {
+                  setTaskbarOpen(false);
+                  router.push("/podcast");
+                }}
+                style={{ fontSize: 16, lineHeight: 1, padding: "6px 10px", cursor: "pointer" }}
+              >
+                🎙️
+              </button>
+              {isAuthenticated ? (
+                onLogoutClick && (
+                  <button
+                    type="button"
+                    className="mz-follow"
+                    aria-label="Log out"
+                    title="Log out"
+                    onClick={() => {
+                      setTaskbarOpen(false);
+                      onLogoutClick();
+                    }}
+                    style={{ fontSize: 16, lineHeight: 1, padding: "6px 10px", cursor: "pointer" }}
+                  >
+                    🔒
+                  </button>
+                )
+              ) : (
+                onLoginClick && (
+                  <button
+                    type="button"
+                    className="mz-follow"
+                    aria-label="Log in"
+                    title="Log in"
+                    onClick={() => {
+                      setTaskbarOpen(false);
+                      onLoginClick();
+                    }}
+                    style={{ fontSize: 16, lineHeight: 1, padding: "6px 10px", cursor: "pointer" }}
+                  >
+                    🔑
+                  </button>
+                )
+              )}
+            </nav>
+
+            <SwipeUpTaskbar
+              spaces={spaces}
+              selectedSpace={selectedSpace}
+              onSelectSpace={onSelectSpace}
+              onConnectWallet={onConnectWallet}
+              onClaimReward={onClaimReward}
+              onSendTip={onSendTip}
+              walletAddress={walletAddress}
+              claimStatus={claimStatus}
+            />
+          </>
+        )}
 
         <div className="mz-flag-marquee" role="region" aria-label="Community Banner">
           <div className="mz-flag-marquee-track">
