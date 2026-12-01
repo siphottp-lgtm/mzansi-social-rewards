@@ -512,36 +512,6 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
               </div>
             </div>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <button type="button" className="mz-follow" onClick={() => router.push("/dashboard")}>
-              Feed
-            </button>
-            <button type="button" className="mz-follow" onClick={() => router.push("/friends")}>
-              Friends
-            </button>
-            <button type="button" className="mz-follow" onClick={() => router.push("/messages")}>
-              Messages
-            </button>
-            <button type="button" className="mz-follow" onClick={() => router.push("/groups")}>
-              Groups
-            </button>
-            <button type="button" className="mz-follow" onClick={() => router.push("/pages")}>
-              Pages
-            </button>
-            {isAuthenticated ? (
-              onLogoutClick && (
-                <button type="button" className="mz-follow" onClick={onLogoutClick}>
-                  Log out
-                </button>
-              )
-            ) : (
-              onLoginClick && (
-                <button type="button" className="mz-follow" onClick={onLoginClick}>
-                  Log in
-                </button>
-              )
-            )}
-          </div>
         </header>
 
         <main style={{ padding: "24px 16px 88px", display: "grid", gap: 16 }}>
@@ -949,6 +919,113 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
             </div>
           </div>
         )}
+        <nav
+          aria-label="Emoji navigation taskbar"
+          style={{
+            position: "fixed",
+            bottom: 42,
+            left: "50%",
+            transform: "translateX(-50%)",
+            zIndex: 60,
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+            padding: "6px 10px",
+            borderRadius: 999,
+            background: "rgba(255, 255, 255, 0.94)",
+            border: "1px solid rgba(0, 119, 73, 0.28)",
+            boxShadow: "0 8px 24px rgba(0, 0, 0, 0.12)",
+            backdropFilter: "blur(8px)",
+          }}
+        >
+          <button
+            type="button"
+            className="mz-follow"
+            aria-label="Feed"
+            title="Feed"
+            onClick={() => router.push("/dashboard")}
+            style={{ fontSize: 16, lineHeight: 1, padding: "6px 10px", cursor: "pointer" }}
+          >
+            🏠
+          </button>
+          <button
+            type="button"
+            className="mz-follow"
+            aria-label="Friends"
+            title="Friends"
+            onClick={() => router.push("/friends")}
+            style={{ fontSize: 16, lineHeight: 1, padding: "6px 10px", cursor: "pointer" }}
+          >
+            👥
+          </button>
+          <button
+            type="button"
+            className="mz-follow"
+            aria-label="Messages"
+            title="Messages"
+            onClick={() => router.push("/messages")}
+            style={{ fontSize: 16, lineHeight: 1, padding: "6px 10px", cursor: "pointer" }}
+          >
+            💬
+          </button>
+          <button
+            type="button"
+            className="mz-follow"
+            aria-label="Groups"
+            title="Groups"
+            onClick={() => router.push("/groups")}
+            style={{ fontSize: 16, lineHeight: 1, padding: "6px 10px", cursor: "pointer" }}
+          >
+            🛡️
+          </button>
+          <button
+            type="button"
+            className="mz-follow"
+            aria-label="Pages"
+            title="Pages"
+            onClick={() => router.push("/pages")}
+            style={{ fontSize: 16, lineHeight: 1, padding: "6px 10px", cursor: "pointer" }}
+          >
+            📄
+          </button>
+          <button
+            type="button"
+            className="mz-follow"
+            aria-label="Podcast"
+            title="Podcast"
+            onClick={() => router.push("/podcast")}
+            style={{ fontSize: 16, lineHeight: 1, padding: "6px 10px", cursor: "pointer" }}
+          >
+            🎙️
+          </button>
+          {isAuthenticated ? (
+            onLogoutClick && (
+              <button
+                type="button"
+                className="mz-follow"
+                aria-label="Log out"
+                title="Log out"
+                onClick={onLogoutClick}
+                style={{ fontSize: 16, lineHeight: 1, padding: "6px 10px", cursor: "pointer" }}
+              >
+                🔒
+              </button>
+            )
+          ) : (
+            onLoginClick && (
+              <button
+                type="button"
+                className="mz-follow"
+                aria-label="Log in"
+                title="Log in"
+                onClick={onLoginClick}
+                style={{ fontSize: 16, lineHeight: 1, padding: "6px 10px", cursor: "pointer" }}
+              >
+                🔑
+              </button>
+            )
+          )}
+        </nav>
 
         <SwipeUpTaskbar
           spaces={spaces}
