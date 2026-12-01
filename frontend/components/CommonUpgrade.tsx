@@ -829,7 +829,7 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
             style={{
               position: "fixed",
               inset: 0,
-              zIndex: 80,
+              zIndex: 999,
               background: "rgba(0, 0, 0, 0.45)",
               display: "grid",
               placeItems: "center",
@@ -906,6 +906,7 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
                 <button
                   type="button"
                   className="mz-follow"
+                  style={{ textAlign: "left" }}
                   onClick={() => {
                     void onBlockAuthor(longPressPost);
                     setLongPressPost(null);
@@ -914,6 +915,17 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
                   Block Member
                 </button>
               )}
+              <button
+                type="button"
+                className="mz-follow"
+                style={{ textAlign: "left", color: "#b91c1c" }}
+                onClick={() => {
+                  notify("Post reported to moderators");
+                  setLongPressPost(null);
+                }}
+              >
+                Report Post
+              </button>
             </div>
           </div>
         )}
@@ -936,107 +948,7 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
             <span>Freedom Chatter • People Shall Govern</span>
           </div>
         </div>
-        {longPressPost && (
-          <div
-            role="dialog"
-            aria-label="Post options menu"
-            onClick={() => setLongPressPost(null)}
-            style={{
-              position: "fixed",
-              inset: 0,
-              zIndex: 80,
-              background: "rgba(11, 15, 20, 0.45)",
-              display: "grid",
-              placeItems: "center",
-              padding: 16,
-            }}
-          >
-            <div
-              className="mz-glass-card"
-              onClick={(e) => e.stopPropagation()}
-              style={{
-                width: "100%",
-                maxWidth: 340,
-                borderRadius: 16,
-                padding: 16,
-                background: "#ffffff",
-                display: "grid",
-                gap: 8,
-              }}
-            >
-              <div style={{ fontSize: 13, fontWeight: 800, color: "#0b0f14", marginBottom: 4 }}>
-                Post Options
-              </div>
-
-              <button
-                type="button"
-                className="mz-follow"
-                style={{ width: "100%", justifyContent: "flex-start", textAlign: "left" }}
-                onClick={() => {
-                  const target = longPressPost;
-                  setLongPressPost(null);
-                  setEditingPostId(String(target.id));
-                  setDraftText(target.text || target.body || target.content || "");
-                  notify("Editing post in composer");
-                }}
-              >
-                ✏️ Edit Post
-              </button>
-
-              <button
-                type="button"
-                className="mz-follow"
-                style={{ width: "100%", justifyContent: "flex-start", textAlign: "left", color: "#b91c1c" }}
-                onClick={() => {
-                  const target = longPressPost;
-                  setLongPressPost(null);
-                  if (onDeletePost) {
-                    void onDeletePost(target.id);
-                  }
-                  notify("Post deleted");
-                }}
-              >
-                🗑️ Delete Post
-              </button>
-
-              <button
-                type="button"
-                className="mz-follow"
-                style={{ width: "100%", justifyContent: "flex-start", textAlign: "left", color: "#b91c1c" }}
-                onClick={() => {
-                  const target = longPressPost;
-                  setLongPressPost(null);
-                  if (onBlockAuthor) {
-                    void onBlockAuthor(target);
-                  }
-                  notify("Author blocked");
-                }}
-              >
-                🚫 Block Author
-              </button>
-
-              <button
-                type="button"
-                className="mz-follow"
-                style={{ width: "100%", justifyContent: "flex-start", textAlign: "left" }}
-                onClick={() => {
-                  setLongPressPost(null);
-                  notify("Post reported to moderators");
-                }}
-              >
-                🚩 Report Post
-              </button>
-
-              <button
-                type="button"
-                className="mz-follow"
-                style={{ width: "100%", marginTop: 4 }}
-                onClick={() => setLongPressPost(null)}
-              >
-                Close
-              </button>
-            </div>
-          </div>
+        
         )}
 
       </div>
