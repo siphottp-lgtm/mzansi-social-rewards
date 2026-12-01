@@ -1105,11 +1105,7 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
             zIndex: 55,
           }}
         >
-          <div className="mz-flag-marquee-track">
-            <span>Mzansi • People Shall Govern</span>
-            <span>Together We Can Do It • Mzansi Community Network</span>
-            <span>Mzansi • People Shall Govern</span>
-          </div>
+          <div className="mz-flag-marquee-track"><span>🇿🇦 Freedom Chatter • People Shall Govern</span><span>★ Together We Can Do It • Mzansi Community Network</span><span>🇿🇦 Freedom Chatter • People Shall Govern</span></div>
         </div>
 
       </div>

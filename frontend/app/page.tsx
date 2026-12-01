@@ -168,11 +168,7 @@ export default function HomePage() {
       </div>
 
       <div className="mz-flag-marquee" role="region" aria-label="Community Banner">
-        <div className="mz-flag-marquee-track">
-          <span>🇿🇦 Mzansi • People Shall Govern</span>
-          <span>★ Together We Can Do It • Mzansi Community Network</span>
-          <span>🇿🇦 Mzansi • People Shall Govern</span>
-        </div>
+        <div className="mz-flag-marquee-track"><span>🇿🇦 Freedom Chatter • People Shall Govern</span><span>★ Together We Can Do It • Mzansi Community Network</span><span>🇿🇦 Freedom Chatter • People Shall Govern</span></div>
       </div>
     </div>
   );

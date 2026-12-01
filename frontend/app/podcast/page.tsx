@@ -95,7 +95,7 @@ export default function PodcastPage() {
             backdropFilter: "blur(8px)",
           }}
         >
-          <MzansiBrandMark title="Live Podcast" subtitle="Freedom Chatter Audio" />
+          <MzansiBrandMark title="Live Podcast" subtitle="Mzansi Audio" />
           <nav className="mz-top-actions" style={{ gap: 8, flexWrap: "wrap" }}>
             <Link href="/" className="mz-action" style={{ fontSize: 12, fontWeight: 700, color: "#0b0f14" }}>
               Home
