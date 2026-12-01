@@ -927,7 +927,7 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
           onClick={() => setTaskbarOpen((prev) => !prev)}
           style={{
             position: "fixed",
-            bottom: 14,
+            bottom: 42,
             right: 16,
             zIndex: 70,
             width: 38,
@@ -953,7 +953,7 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
               aria-label="Emoji navigation taskbar"
               style={{
                 position: "fixed",
-                bottom: 58,
+                bottom: 78,
                 left: "50%",
                 transform: "translateX(-50%)",
                 zIndex: 60,
@@ -1094,7 +1094,18 @@ export const CommonUpgrade: React.FC<CommonUpgradeProps> = ({
           </>
         )}
 
-        <div className="mz-flag-marquee" role="region" aria-label="Community Banner">
+        <div
+          className="mz-flag-marquee"
+          role="region"
+          aria-label="Community Banner"
+          style={{
+            position: "fixed",
+            left: 0,
+            right: 0,
+            bottom: 0,
+            zIndex: 55,
+          }}
+        >
           <div className="mz-flag-marquee-track">
             <span>Freedom Chatter • People Shall Govern</span>
             <span>Together We Can Do It • Mzansi Community Network</span>
