@@ -271,3 +271,20 @@
 
 html, body { overflow-x: hidden; max-width: 100%; }
 .mz-home-page { background: transparent !important; }
+
+
+@media (max-width: 480px) {
+  .mz-flag-marquee {
+    font-size: 11px;
+    padding: 4px 8px;
+  }
+
+  .mz-follow {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+
+  .mz-glass-card {
+    padding: 12px;
+  }
+}
